@@ -208,6 +208,15 @@ public static class TypeHelper
 			disposable.Dispose();
 	}
 
+	/// <summary>
+	/// Disposes the source asynchronously if it implements <see cref="IAsyncDisposable"/>.
+	/// </summary>
+	/// <typeparam name="TSource">The type of the source.</typeparam>
+	/// <param name="source">The instance to dispose.</param>
+	/// <returns>The disposal operation, or a completed operation for other sources.</returns>
+	public static ValueTask DoDisposeAsync<TSource>(this TSource source)
+		=> source is IAsyncDisposable disposable ? disposable.DisposeAsync() : default;
+
 	private static readonly Lazy<string> _applicationName = new(() =>
 	{
 		var asm = Assembly.GetEntryAssembly();

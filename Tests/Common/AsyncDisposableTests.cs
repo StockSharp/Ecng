@@ -3,6 +3,20 @@ namespace Ecng.Tests.Common;
 [TestClass]
 public class AsyncDisposableTests : BaseTestClass
 {
+	private sealed class PendingAsyncDisposable(Task completion) : IAsyncDisposable, IDisposable
+	{
+		public int CallCount { get; private set; }
+
+		public ValueTask DisposeAsync()
+		{
+			CallCount++;
+			return new(completion);
+		}
+
+		public void Dispose()
+			=> throw new InvalidOperationException("Synchronous disposal was called.");
+	}
+
 	private sealed class ThrowingAsyncDisposable : AsyncDisposable
 	{
 		protected override async ValueTask DisposeManaged()
@@ -38,5 +52,40 @@ public class AsyncDisposableTests : BaseTestClass
 		var disposable = new ThrowingAsyncDisposable();
 
 		await ThrowsExactlyAsync<InvalidOperationException>(async () => await disposable.DisposeAsync());
+	}
+
+	[TestMethod]
+	public async Task DoDisposeAsync_ReturnsAsyncDisposalCompletion()
+	{
+		var completion = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var disposable = new PendingAsyncDisposable(completion.Task);
+
+		var disposal = disposable.DoDisposeAsync();
+
+		AreEqual(1, disposable.CallCount);
+		IsFalse(disposal.IsCompleted);
+		completion.SetResult(null);
+		await disposal;
+	}
+
+	[TestMethod]
+	public async Task DoDisposeAsync_SkipsNullAndSynchronousDisposables()
+	{
+		var disposed = false;
+		using var disposable = new object().MakeDisposable(_ => disposed = true);
+		object missing = null;
+
+		await missing.DoDisposeAsync();
+		await disposable.DoDisposeAsync();
+
+		IsFalse(disposed);
+	}
+
+	[TestMethod]
+	public async Task DoDisposeAsync_PropagatesDisposalErrors()
+	{
+		var disposable = new ThrowingAsyncDisposable();
+
+		await ThrowsExactlyAsync<InvalidOperationException>(async () => await disposable.DoDisposeAsync());
 	}
 }
