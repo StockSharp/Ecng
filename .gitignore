@@ -8,11 +8,9 @@
 
 # Build results
 [Dd]ebug/
-[Dd]ebugPublic/
 [Rr]elease/
 x64/
-build/
-bld/
+/build/
 [Bb]in/
 [Oo]bj/
 
@@ -20,25 +18,11 @@ bld/
 *.ide
 
 .sonar/
-*.testsettings
-
 
 # MSTest test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
-#NUNIT
-*.VisualState.xml
-TestResult.xml
-
-# Build Results of an ATL Project
-[Dd]ebugPS/
-[Rr]eleasePS/
-dlldata.c
-
-*_i.c
-*_p.c
-*_i.h
 *.ilk
 *.meta
 *.obj
@@ -54,23 +38,14 @@ dlldata.c
 *.tmp
 *.tmp_proj
 *.log
-*.vspscc
-*.vssscc
 .builds
 *.pidb
 *.svclog
-*.scc
 *.jfm
-
-# Chutzpah Test files
-_Chutzpah*
 
 # Visual C++ cache files
 ipch/
 *.aps
-*.ncb
-*.opensdf
-*.sdf
 *.cachefile
 
 # Visual Studio profiler
@@ -78,22 +53,10 @@ ipch/
 *.vsp
 *.vspx
 
-# TFS 2012 Local Workspace
-$tf/
-
-# Guidance Automation Toolkit
-*.gpState
-
 # ReSharper is a .NET coding add-in
 _ReSharper*/
 *.[Rr]e[Ss]harper
 *.DotSettings.user
-
-# JustCode is a .NET coding addin-in
-.JustCode
-
-# TeamCity is a build add-in
-_TeamCity*
 
 # DotCover is a Code Coverage Tool
 *.dotCover
@@ -102,40 +65,17 @@ _TeamCity*
 _NCrunch_*
 .*crunch*.local.xml
 
-# MightyMoose
-*.mm.*
-AutoTest.Net/
-
-# Web workbench (sass)
-.sass-cache/
-
-# Installshield output folder
-[Ee]xpress/
-
 # Click-Once directory
 publish/
 
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
-## TODO: Comment the next line if you want to checkin your web deploy settings but do note that will include unencrypted passwords
+# Local publish profiles can contain credentials.
 *.pubxml
 
-# NuGet Packages Directory
-packages/*
-## TODO: If the tool you use requires repositories.config uncomment the next line
-#!packages/repositories.config
-
-# Enable "build/" folder in the NuGet Packages folder since NuGet packages use it for MSBuild targets
-# This line needs to be after the ignore of the build folder (and the packages folder if the line above has been uncommented)
-!packages/build/
-
-# Windows Azure Build Output
-csx/
-*.build.csdef
-
-# Windows Store app package directory
-AppPackages/
+# Local NuGet package cache
+/packages/
 
 # Others
 sql/
@@ -146,19 +86,8 @@ ClientBin/
 [Ss]tyle[Cc]op.*
 ~$*
 *~
-*.dbmdl
-*.dbproj.schemaview
 *.pfx
 *.publishsettings
-node_modules/
-
-# RIA/Silverlight projects
-Generated_Code/
-
-# Business Intelligence projects
-*.rdl.data
-*.bim.layout
-*.bim_*.settings
 
 # EditorConfig studio extension
 .editorconfig
@@ -166,8 +95,6 @@ Generated_Code/
 
 pub/
 .idea/
-!Net.HPSocket/HPSocket/Src/Common/debug/
-!Net.HPSocket/**/Dependent/**/x64/
 /TestConsole
 /TestWPF
 /.claude
@@ -192,6 +119,9 @@ AGENTS.md
 .tabnine*
 nul
 /_reviewResults
+
+# Python release tooling
+__pycache__/
 
 # Generated only during NuGet release planning
 /Directory.Build.targets
