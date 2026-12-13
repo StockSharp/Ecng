@@ -921,6 +921,19 @@ class AnalyticsScript_{i}:
 			_coreLibPath, _ecngCommonPath);
 	}
 
+	[TestMethod]
+	public async Task FSharpCompile_OpensNamespaceWithGenericExtensions()
+	{
+		if (!FSharpAvailable)
+			return;
+
+		await AssertFSharpCompiles(
+			"module Foo\n" +
+			"open Ecng.Collections\n" +
+			"let dequeue (queue: IQueue<int>) = queue.Dequeue()",
+			_coreLibPath, _ecngCommonPath, typeof(IQueue<>).Assembly.Location);
+	}
+
 	/// <summary>
 	/// Regression test: async code (<c>task { }</c>) and a real Ecng reference together.
 	/// </summary>

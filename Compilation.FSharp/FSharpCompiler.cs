@@ -119,7 +119,7 @@ public class FSharpCompiler : ICompiler
 	}
 
 	private static string GetReferencePath((string name, byte[] body) reference)
-		=> Path.Combine(Path.GetTempPath(), $"{reference.body.Sha512()}_{Path.GetFileName(reference.name)}");
+		=> Path.Combine(Path.GetTempPath(), reference.body.Sha512(), Path.GetFileName(reference.name));
 
 	// Shared-framework runtime BCL assemblies for the running runtime, file name -> full path on disk.
 	// They are referenced straight from disk (not staged into the in-memory file system) and under
