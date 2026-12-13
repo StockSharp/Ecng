@@ -1,20 +1,13 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup Condition="$(TargetFramework.StartsWith('netstandard'))">
-    <MsCodeAnalysisVer>4.12.0</MsCodeAnalysisVer>
-    <MsCodeAnalysisAnalyzersVer>3.3.4</MsCodeAnalysisAnalyzersVer>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="$(TargetFramework.StartsWith('net10'))">
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
     <MsCodeAnalysisVer>5.*</MsCodeAnalysisVer>
-    <MsCodeAnalysisAnalyzersVer>5.*</MsCodeAnalysisAnalyzersVer>
+    <MsCodeAnalysisVer Condition="$(TargetFramework.StartsWith('netstandard'))">5.0.*</MsCodeAnalysisVer>
+    <MsCodeAnalysisAnalyzersVer>3.*</MsCodeAnalysisAnalyzersVer>
     <MsExtensionsVer>10.*</MsExtensionsVer>
     <FSharpVer>43.*</FSharpVer>
     <MsTestVer>4.*</MsTestVer>
     <MsTestSdkVer>18.*</MsTestSdkVer>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <LangVersion>latest</LangVersion>
     <EcngVer>1.0.*</EcngVer>
     <MicrosoftAspNetWebApiClientVer>6.*</MicrosoftAspNetWebApiClientVer>
 
