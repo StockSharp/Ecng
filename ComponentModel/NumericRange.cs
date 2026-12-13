@@ -1,4 +1,3 @@
-#if NET7_0_OR_GREATER
 namespace Ecng.ComponentModel;
 
 using System.Numerics;
@@ -120,4 +119,3 @@ public readonly struct NumericRange<TNumber> : IRange<TNumber>
 		set => throw new NotSupportedException("NumericRange is immutable.");
 	}
 }
-#endif

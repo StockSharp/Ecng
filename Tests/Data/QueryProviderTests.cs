@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using Ecng.Data;
@@ -632,5 +630,3 @@ public class QueryProviderTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

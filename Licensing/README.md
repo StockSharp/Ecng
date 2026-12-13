@@ -342,8 +342,6 @@ public void HandleExpiration(LicenseFeature feature)
 
 ## Platform Support
 
-- .NET Standard 2.0+
-- .NET 6.0+
 - .NET 10.0+
 
 Supports Windows, Linux, and macOS platforms.

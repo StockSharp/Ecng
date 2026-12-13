@@ -434,15 +434,6 @@ public static class FileSystemZipExtensions
 
 	private static string GetRelativePath(string basePath, string fullPath)
 	{
-#if NETSTANDARD2_0
-		if (!basePath.EndsWith(Path.DirectorySeparatorChar.ToString()) && !basePath.EndsWith(Path.AltDirectorySeparatorChar.ToString()))
-			basePath += Path.DirectorySeparatorChar;
-
-		var baseUri = new Uri(basePath);
-		var fullUri = new Uri(fullPath);
-		return baseUri.MakeRelativeUri(fullUri).ToString().Replace('/', Path.DirectorySeparatorChar).DataUnEscape();
-#else
 		return Path.GetRelativePath(basePath, fullPath);
-#endif
 	}
 }

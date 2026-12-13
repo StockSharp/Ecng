@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
@@ -65,7 +63,6 @@ public class VisitorTranslationTests : BaseTestClass
 
 	private sealed class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -446,5 +443,3 @@ public class VisitorTranslationTests : BaseTestClass
 		sql.ContainsIgnoreCase("Permissions").AssertTrue($"Expected enum column in GROUP BY, got: {sql}");
 	}
 }
-
-#endif

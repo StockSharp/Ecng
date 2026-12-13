@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.ComponentModel;
@@ -622,5 +620,3 @@ public class InnerSchemaNestedTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

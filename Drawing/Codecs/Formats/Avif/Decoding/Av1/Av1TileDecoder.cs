@@ -2398,10 +2398,8 @@ internal sealed class Av1TileDecoder
 		if (!flipUd && !flipLr)
 		{
 			var destPlane = _planes[plane];
-#if NET7_0_OR_GREATER
 			var zeroVec = Vector256<int>.Zero;
 			var maxVec = Vector256.Create(maxSample);
-#endif
 
 			for (int i = 0; i < h; i++)
 			{
@@ -2409,7 +2407,6 @@ internal sealed class Av1TileDecoder
 				int resBase = i * w;
 				int j = 0;
 
-#if NET7_0_OR_GREATER
 				if (Vector256.IsHardwareAccelerated)
 				{
 					for (; j + 8 <= w; j += 8)
@@ -2432,7 +2429,6 @@ internal sealed class Av1TileDecoder
 						clamped.StoreUnsafe(ref destPlane[rowBase + j]);
 					}
 				}
-#endif
 
 				for (; j < w; j++)
 				{

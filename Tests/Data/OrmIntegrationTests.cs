@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.ComponentModel;
 using System.Data.Common;
@@ -5074,7 +5072,6 @@ public class OrmIntegrationTests : BaseTestClass
 	/// </summary>
 	private sealed class ThrowingQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -5876,5 +5873,3 @@ public class OrmIntegrationTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

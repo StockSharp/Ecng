@@ -14,8 +14,6 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="$(MsDataSqliteVer)" />
     <PackageReference Include="Microsoft.AspNet.WebApi.Client" Version="$(MicrosoftAspNetWebApiClientVer)" />
     <PackageReference Include="StbImageSharp" Version="$(StbImageSharpVer)" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup Condition=" '$(TargetFramework)' != 'net6.0' ">
     <PackageReference Include="Npgsql" Version="$(NpgsqlVer)" />
   </ItemGroup>
   <ItemGroup>
@@ -48,17 +46,11 @@
     <ProjectReference Include="..\Licensing\Licensing.csproj" />
     <ProjectReference Include="..\Net.Udp\Net.Udp.csproj" />
     <ProjectReference Include="..\StringSearch\StringSearch.csproj" />
-  </ItemGroup>
-  <ItemGroup Condition=" '$(TargetFramework)' == 'net10.0' ">
     <ProjectReference Include="..\Nuget\Nuget.csproj" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\Data.Ado\Data.Ado.csproj" />
     <ProjectReference Include="..\Data.SqlServer\Data.SqlServer.csproj" />
     <ProjectReference Include="..\Data.SQLite\Data.SQLite.csproj" />
     <ProjectReference Include="..\Data.PostgreSql\Data.PostgreSql.csproj" />
-  </ItemGroup>
-  <ItemGroup Condition=" '$(TargetFramework)' == 'net10.0' ">
     <ProjectReference Include="..\Data.ORM\Data.ORM.csproj" />
     <!-- Referenced as a plain assembly, NOT as an Analyzer: ECNGASYNC001 is an error by
          default, and Ecng's own Obsolete wrappers still hold the last AsyncHelper.Run calls,
@@ -70,15 +62,5 @@
   <ItemGroup>
     <EmbeddedResource Include="Net\Schemas\*.xsd" LogicalName="Schemas.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Drawing\Fixtures\*.jpg;Drawing\Fixtures\*.webp;Drawing\Fixtures\*.tiff;Drawing\Fixtures\*.avif;Drawing\Fixtures\*.png" LogicalName="Drawing.Fixtures.%(Filename)%(Extension)" />
-  </ItemGroup>
-  <ItemGroup Condition=" '$(TargetFramework)' != 'net10.0' ">
-    <Compile Remove="Nuget\**" />
-    <EmbeddedResource Remove="Nuget\**" />
-    <None Remove="Nuget\**" />
-    <Compile Remove="Data\OrmIntegrationTests.cs" />
-    <Compile Remove="Data\OrmTestEntities.cs" />
-    <Compile Remove="Data\QueryProviderTests.cs" />
-    <Compile Remove="Data\EntityGeneratorTests.cs" />
-    <Compile Remove="Data\GeneratorTestEntities.cs" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using Ecng.Data;
@@ -351,5 +349,3 @@ public class SchemaMigratorNamingTests : BaseTestClass
 		sql.Trim().IsEmpty().AssertTrue($"Naming diffs must not generate DDL, got: {sql}");
 	}
 }
-
-#endif

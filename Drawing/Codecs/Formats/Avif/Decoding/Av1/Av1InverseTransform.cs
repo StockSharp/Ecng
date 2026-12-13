@@ -613,7 +613,6 @@ internal static class Av1InverseTransform
 	// below replicate that truncation for the batched Vector256<long> lanes so this stays bit-identical to
 	// the scalar path above, not just numerically close -- Round2's own call sites always immediately store
 	// what it returns, so the truncation is folded into RoundBatch itself rather than repeated at each site.
-#if NET7_0_OR_GREATER
 	private static readonly Vector256<long> Int32Mask = Vector256.Create(0xFFFFFFFFL);
 	private static readonly Vector256<long> Int32SignBit = Vector256.Create(0x80000000L);
 
@@ -1309,58 +1308,4 @@ internal static class Av1InverseTransform
 			}
 		}
 	}
-#else
-	public static void Inverse2D(int[] dequant, int[] residual, int txSz, int planeTxType, bool lossless, int bitDepth)
-	{
-		var log2W = Av1TxDimensions.WidthLog2[txSz];
-		var log2H = Av1TxDimensions.HeightLog2[txSz];
-		var width = 1 << log2W;
-		var height = 1 << log2H;
-		var rowShift = lossless ? 0 : TransformRowShift[txSz];
-		var colShift = lossless ? 0 : 4;
-		var rowRange = bitDepth + 8;
-		var colRange = Math.Max(bitDepth + 6, 16);
-		var bound = 1 << (colRange - 1);
-		var samples = new int[64];
-
-		for (var y = 0; y < height; y++)
-		{
-			for (var x = 0; x < width; x++)
-			{
-				var value = y < 32 && x < 32 ? dequant[y * 64 + x] : 0;
-				samples[x] = Math.Abs(log2W - log2H) == 1 ? Round2((long)value * 2896, 12) : value;
-			}
-
-			if (lossless)
-				InverseWht(samples, 2);
-			else if (planeTxType is Av1TxType.DctDct or Av1TxType.AdstDct or Av1TxType.FlipadstDct or Av1TxType.HDct)
-				InverseDct(samples, log2W, rowRange);
-			else if (planeTxType is Av1TxType.DctAdst or Av1TxType.AdstAdst or Av1TxType.DctFlipadst or Av1TxType.FlipadstFlipadst or Av1TxType.AdstFlipadst or Av1TxType.FlipadstAdst or Av1TxType.HAdst or Av1TxType.HFlipadst)
-				InverseAdst(samples, log2W, rowRange);
-			else
-				InverseIdentity(samples, log2W);
-
-			for (var x = 0; x < width; x++)
-				residual[y * width + x] = Math.Clamp(Round2(samples[x], rowShift), -bound, bound - 1);
-		}
-
-		for (var x = 0; x < width; x++)
-		{
-			for (var y = 0; y < height; y++)
-				samples[y] = residual[y * width + x];
-
-			if (lossless)
-				InverseWht(samples, 0);
-			else if (planeTxType is Av1TxType.DctDct or Av1TxType.DctAdst or Av1TxType.DctFlipadst or Av1TxType.VDct)
-				InverseDct(samples, log2H, colRange);
-			else if (planeTxType is Av1TxType.AdstDct or Av1TxType.AdstAdst or Av1TxType.FlipadstDct or Av1TxType.FlipadstFlipadst or Av1TxType.AdstFlipadst or Av1TxType.FlipadstAdst or Av1TxType.VAdst or Av1TxType.VFlipadst)
-				InverseAdst(samples, log2H, colRange);
-			else
-				InverseIdentity(samples, log2H);
-
-			for (var y = 0; y < height; y++)
-				residual[y * width + x] = Round2(samples[y], colShift);
-		}
-	}
-#endif
 }

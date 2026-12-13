@@ -6,9 +6,7 @@ using Ecng.Serialization;
 public class TupleTests
 {
 	private static void ValuesAndBack<T>(T tuple, bool isValue)
-#if NET5_0_OR_GREATER
 		where T : ITuple
-#endif
 	{
 		tuple.AssertEqual(tuple.ToValues().ToTuple(isValue));
 	}

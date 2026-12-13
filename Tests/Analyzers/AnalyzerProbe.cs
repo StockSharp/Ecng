@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Analyzers;
 
 using Microsoft.CodeAnalysis;
@@ -25,5 +23,3 @@ static class AnalyzerProbe
 	/// </summary>
 	public static MetadataReference[] Framework => _framework.Value;
 }
-
-#endif

@@ -150,16 +150,10 @@ public abstract class RestBaseApiClient(HttpMessageInvoker http, IMediaTypeForma
 		if (ExtractBadResponse)
 		{
 			var errorText = await response.Content.ReadAsStringAsync(
-#if NET5_0_OR_GREATER
 				cancellationToken
-#endif
 			).NoWait();
 
-#if NET5_0_OR_GREATER
 			throw new HttpRequestException($"{response.StatusCode} ({(int)response.StatusCode}): {errorText}", null, response.StatusCode);
-#else
-			throw new HttpRequestException($"{response.StatusCode} ({(int)response.StatusCode}): {errorText}");
-#endif
 		}
 
 		response.EnsureSuccessStatusCode();

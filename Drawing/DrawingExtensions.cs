@@ -1,9 +1,5 @@
 ﻿namespace Ecng.Drawing;
 
-#if NETSTANDARD2_0
-using System;
-using Ecng.Common;
-#endif
 using System.Drawing;
 
 /// <summary>
@@ -28,58 +24,7 @@ public static class DrawingExtensions
 	/// <returns>A <see cref="Color"/> corresponding to the HTML color provided.</returns>
 	public static Color ToColor(this string htmlColor)
 	{
-#if NETSTANDARD2_0
-		Color c = Color.Empty;
-
-		// empty color
-		if (htmlColor.IsEmpty())
-			return c;
-
-		// #RRGGBB or #RGB
-		if ((htmlColor[0] == '#') && ((htmlColor.Length == 7) || (htmlColor.Length == 4)))
-		{
-			if (htmlColor.Length == 7)
-			{
-				c = Color.FromArgb(
-					Convert.ToInt32(htmlColor.Substring(1, 2), 16),
-					Convert.ToInt32(htmlColor.Substring(3, 2), 16),
-					Convert.ToInt32(htmlColor.Substring(5, 2), 16)
-				);
-			}
-			else
-			{
-				string r = char.ToString(htmlColor[1]);
-				string g = char.ToString(htmlColor[2]);
-				string b = char.ToString(htmlColor[3]);
-
-				c = Color.FromArgb(
-					Convert.ToInt32(r + r, 16),
-					Convert.ToInt32(g + g, 16),
-					Convert.ToInt32(b + b, 16)
-				);
-			}
-		}
-
-		// special case. Html requires LightGrey, but .NET uses LightGray
-		if (c.IsEmpty && string.Equals(htmlColor, "LightGrey", StringComparison.OrdinalIgnoreCase))
-		{
-			c = Color.LightGray;
-		}
-		// Named colors (Red, Blue, White, ...). ToHtml emits color.Name for these, so without
-		// this they would round-trip to Color.Empty - silent data loss vs the other TFMs, which
-		// use ColorTranslator.FromHtml.
-		else if (c.IsEmpty && htmlColor[0] != '#')
-		{
-			var named = Color.FromName(htmlColor);
-
-			if (named.IsKnownColor)
-				c = named;
-		}
-
-		return c;
-#else
 		return ColorTranslator.FromHtml(htmlColor);
-#endif
 	}
 
 	/// <summary>
@@ -89,25 +34,6 @@ public static class DrawingExtensions
 	/// <returns>A string representing the HTML color value. Returns an empty string if the color is empty.</returns>
 	public static string ToHtml(this Color color)
 	{
-#if NETSTANDARD2_0
-		if (color.IsEmpty)
-			return string.Empty;
-
-		if (color.IsNamedColor)
-		{
-			// Special case for LightGray, which is not supported by Html
-			if (color == Color.LightGray)
-				return "LightGrey";
-
-			return color.Name;
-		}
-
-		// Emit #RRGGBB without the alpha: ColorTranslator.ToHtml on the other TFMs drops alpha,
-		// and the netstandard ToColor only parses #RRGGBB/#RGB - a #RRGGBBAA string would be
-		// unparseable here and divergent across TFMs.
-		return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-#else
 		return ColorTranslator.ToHtml(color);
-#endif
 	}
 }

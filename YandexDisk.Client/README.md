@@ -17,7 +17,7 @@ YandexDisk.Client provides a complete, type-safe wrapper around the Yandex Disk 
 
 ## Installation
 
-This library is part of the Ecng framework and targets .NET Standard 2.0, .NET 6.0, and .NET 10.0.
+This library is part of the Ecng framework and targets .NET 10.
 
 ## Getting Started
 
@@ -656,7 +656,7 @@ Main entry point with three client properties:
 
 ## Requirements
 
-- .NET Standard 2.0, .NET 6.0, or .NET 10.0
+- .NET 10
 - Valid Yandex OAuth token
 - Internet connection
 - Dependencies:
@@ -667,7 +667,7 @@ Main entry point with three client properties:
 
 This fork includes:
 - Updated dependencies for modern .NET
-- Compatibility with .NET 6.0 and .NET 10.0
+- Support for .NET 10
 - Updated to latest Yandex Disk API specifications
 - Maintained within the Ecng framework
 

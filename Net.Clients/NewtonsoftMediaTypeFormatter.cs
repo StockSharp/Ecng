@@ -52,9 +52,7 @@ public class NewtonsoftMediaTypeFormatter : IMediaTypeFormatter
 	public async Task<T> DeserializeAsync<T>(HttpContent content, CancellationToken cancellationToken)
 	{
 		var json = await content.ReadAsStringAsync(
-#if NET5_0_OR_GREATER
 			cancellationToken
-#endif
 		).NoWait();
 
 		return JsonConvert.DeserializeObject<T>(json, Settings);

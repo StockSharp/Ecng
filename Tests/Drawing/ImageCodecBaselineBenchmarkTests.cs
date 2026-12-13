@@ -1,6 +1,5 @@
 namespace Ecng.Tests.Drawing;
 
-#if NET10_0
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Loader;
@@ -125,4 +124,3 @@ public class ImageCodecBaselineBenchmarkTests : BaseTestClass
 		return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 	}
 }
-#endif

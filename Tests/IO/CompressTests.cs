@@ -106,7 +106,6 @@ public class CompressTests : BaseTestClass
 		//await Do<Lzma.LzmaStream>();
 	}
 
-#if !NETSTANDARD2_0
 	[TestMethod]
 	public void GZipSpan()
 	{
@@ -190,7 +189,6 @@ public class CompressTests : BaseTestClass
 		var decompressedDeflate = await compressedDeflate.UncompressAsync<DeflateStream>(cancellationToken: token);
 		decompressedDeflate.SequenceEqual(bytes).AssertTrue();
 	}
-#endif
 
 	[TestMethod]
 	public void UsableEntry()

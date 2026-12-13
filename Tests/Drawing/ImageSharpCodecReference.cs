@@ -1,6 +1,5 @@
 namespace Ecng.Tests.Drawing;
 
-#if NET10_0
 using System.Drawing;
 using System.Collections;
 using System.Linq.Expressions;
@@ -234,4 +233,3 @@ internal sealed class ImageSharpCodecReference : IDisposable
 		if (_configuration is not null) Set(_configuration, "MaxDegreeOfParallelism", _oldDegree);
 	}
 }
-#endif

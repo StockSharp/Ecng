@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Collections;
@@ -1040,5 +1038,3 @@ public class SchemaRegistryTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

@@ -714,7 +714,6 @@ public class FileLogListener : LogListener
 		return name;
 	}
 
-#if NET6_0_OR_GREATER
 	private Task WriteMessage(TextWriter writer, LogMessage message, CancellationToken cancellationToken)
 	{
 		var includeDateInLog = SeparateByDates == SeparateByDateModes.None;
@@ -810,76 +809,6 @@ public class FileLogListener : LogListener
 
 		return offset + _maxTimeChars;
 	}
-#else
-	private Task WriteMessage(TextWriter writer, LogMessage message, CancellationToken cancellationToken)
-	{
-		writer.Write(ToFastDateCharArray(ConvertToLocalTime(message.Time)));
-		writer.Write("|");
-		writer.Write("{0, -7}".Put(message.Level == LogLevels.Info ? string.Empty : message.Level.ToString()));
-		writer.Write("|");
-		writer.Write("{0, -10}".Put(message.Source.Name));
-		writer.Write("|");
-
-		if (WriteSourceId)
-		{
-			writer.Write("{0, -20}".Put(message.Source.Id));
-			writer.Write("|");
-		}
-
-		return writer.WriteLineAsync(message.Message.AsMemory(), cancellationToken);
-	}
-
-	// http://ramblings.markstarmer.co.uk/2011/07/efficiency-datetime-tostringstring/
-	private char[] ToFastDateCharArray(DateTime time)
-	{
-		var includeDateInLog = SeparateByDates == SeparateByDateModes.None;
-
-		var timeChars = new char[_maxTimeChars + (includeDateInLog ? (_maxDateChars + 1) : 0)];
-
-		var offset = 0;
-
-		if (includeDateInLog)
-		{
-			var year = time.Year;
-			var month = time.Month;
-			var day = time.Day;
-
-			timeChars[0] = _digitChars[year / 1000];
-			timeChars[1] = _digitChars[year % 1000 / 100];
-			timeChars[2] = _digitChars[year % 100 / 10];
-			timeChars[3] = _digitChars[year % 10];
-			timeChars[4] = '/';
-			timeChars[5] = _digitChars[month / 10];
-			timeChars[6] = _digitChars[month % 10];
-			timeChars[7] = '/';
-			timeChars[8] = _digitChars[day / 10];
-			timeChars[9] = _digitChars[day % 10];
-			timeChars[10] = ' ';
-
-			offset = _maxDateChars + 1;
-		}
-
-		var hour = time.Hour;
-		var minute = time.Minute;
-		var second = time.Second;
-		var millisecond = time.Millisecond;
-
-		timeChars[offset + 0] = _digitChars[hour / 10];
-		timeChars[offset + 1] = _digitChars[hour % 10];
-		timeChars[offset + 2] = ':';
-		timeChars[offset + 3] = _digitChars[minute / 10];
-		timeChars[offset + 4] = _digitChars[minute % 10];
-		timeChars[offset + 5] = ':';
-		timeChars[offset + 6] = _digitChars[second / 10];
-		timeChars[offset + 7] = _digitChars[second % 10];
-		timeChars[offset + 8] = '.';
-		timeChars[offset + 9] = _digitChars[millisecond % 1000 / 100];
-		timeChars[offset + 10] = _digitChars[millisecond % 100 / 10];
-		timeChars[offset + 11] = _digitChars[millisecond % 10];
-
-		return timeChars;
-	}
-#endif
 
 	/// <inheritdoc />
 	public override async Task LoadAsync(SettingsStorage storage, CancellationToken cancellationToken)

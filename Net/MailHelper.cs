@@ -11,11 +11,7 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// Provides helper methods to send emails and to manage mail attachments.
 /// </summary>
-#if NET7_0_OR_GREATER
 public static partial class MailHelper
-#else
-public static class MailHelper
-#endif
 {
 	private static readonly FieldInfo _attachmentNameField = GetAttachmentField("_name") ?? GetAttachmentField("name");
 	private static readonly FieldInfo _attachmentNameEncodingField = GetAttachmentField("_nameEncoding") ?? GetAttachmentField("nameEncoding");
@@ -54,13 +50,8 @@ public static class MailHelper
 		return message;
 	}
 
-#if NET7_0_OR_GREATER
 	[GeneratedRegex(@"^([\w\.\+\-]+)@([\w\-]+)((\.(\w){2,10})+)$", RegexOptions.Singleline)]
 	private static partial Regex EmailRegex();
-#else
-	private static readonly Regex _emailRegex = new(@"^([\w\.\+\-]+)@([\w\-]+)((\.(\w){2,10})+)$", RegexOptions.Compiled | RegexOptions.Singleline);
-	private static Regex EmailRegex() => _emailRegex;
-#endif
 
 	/// <summary>
 	/// Validates whether the specified email address string is in a correct format.

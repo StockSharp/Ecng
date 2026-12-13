@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using Ecng.Data;
 using Ecng.Data.Sql;
@@ -148,5 +146,3 @@ public class SchemaMigratorCompressionTests : BaseTestClass
 		AreEqual("ALTER INDEX ALL ON [T] REBUILD WITH (DATA_COMPRESSION = PAGE)", Emit(DataCompressions.Page));
 	}
 }
-
-#endif

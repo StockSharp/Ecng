@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System;
@@ -81,5 +79,3 @@ public class SyncQueryAnalyzerTests : BaseTestClass
 		diags.Any(d => d.Id == _diagId).AssertFalse($"unexpected {_diagId} on async terminal");
 	}
 }
-
-#endif

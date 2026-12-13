@@ -156,7 +156,6 @@ internal static class Av1YuvToRgbConverter
 			// target) double arithmetic is bit-identical to scalar double arithmetic on the same hardware
 			// regardless of vector width, so widening from 2 to 4 lanes is a pure speedup with no new
 			// precision divergence to verify -- same reasoning that already justified the 2-wide path.
-#if NET7_0_OR_GREATER
 			if (!identity && Vector256.IsHardwareAccelerated)
 			{
 				for (; col + 3 < outWidth; col += 4)
@@ -252,7 +251,6 @@ internal static class Av1YuvToRgbConverter
 				}
 			}
 
-#endif
 			for (; col < outWidth; col++)
 			{
 				int uvCol = col >> subX;

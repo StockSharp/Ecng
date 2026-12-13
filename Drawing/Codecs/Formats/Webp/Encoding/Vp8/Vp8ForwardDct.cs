@@ -15,18 +15,15 @@ internal static class Vp8ForwardDct
 		ReadOnlySpan<byte> prediction, int predictionOffset, int predictionStride,
 		Span<short> output)
 	{
-#if NET7_0_OR_GREATER
 		if (Vp8Interleave.IsSupported)
 		{
 			TransformVector(source, sourceOffset, sourceStride, prediction, predictionOffset, predictionStride, output);
 			return;
 		}
-#endif
 
 		TransformScalar(source, sourceOffset, sourceStride, prediction, predictionOffset, predictionStride, output);
 	}
 
-#if NET7_0_OR_GREATER
 	internal static void TransformVector(
 		ReadOnlySpan<byte> source, int sourceOffset, int sourceStride,
 		ReadOnlySpan<byte> prediction, int predictionOffset, int predictionStride,
@@ -80,7 +77,6 @@ internal static class Vp8ForwardDct
 		return s - p;
 	}
 
-#endif
 	internal static void TransformScalar(
 		ReadOnlySpan<byte> source, int sourceOffset, int sourceStride,
 		ReadOnlySpan<byte> prediction, int predictionOffset, int predictionStride,

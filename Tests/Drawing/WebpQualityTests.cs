@@ -89,7 +89,6 @@ public class WebpQualityTests : BaseTestClass
 		return builder.Build();
 	}
 
-#if NET10_0
 	[TestMethod]
 	[TestCategory("Integration")]
 	public void LossyAnimation_MatchesAnIndependentDecoder()
@@ -124,5 +123,4 @@ public class WebpQualityTests : BaseTestClass
 		IsTrue(scores.MaxRgbError <= 2, $"Maximum decoded color error {scores.MaxRgbError}.");
 		AreEqual(0.0, scores.AlphaMae);
 	}
-#endif
 }

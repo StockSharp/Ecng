@@ -32,7 +32,7 @@ Add a reference to the `Ecng.Drawing` project or NuGet package in your .NET appl
 - **Drawing Styles**: Comprehensive set of chart and visualization styles
 - **PNG Header**: Tell a PNG picture by its signature and read its size without decoding it
 - **Image Processing**: Dimensions, downscaling, PNG conversion, and text watermarks
-- **Cross-Platform**: Supports .NET Standard 2.0, .NET 6.0, and .NET 10.0
+- **Cross-Platform**: Supports .NET 10 on Windows, Linux and macOS
 - **Lightweight**: Minimal dependencies, no heavy graphics frameworks required
 
 ## API Reference
@@ -430,7 +430,7 @@ dependency. They cover JPEG qualities 30 through 100, lossless output, PNG/JPEG
 normalization and thumbnails with matching output format and geometry. CSV and
 JSON measurements include PSNR, luminance SSIM, alpha error, file size, serial
 median/P90 time and managed allocations. Metric and independent resize-reference
-tests run in the ordinary suite on both target frameworks.
+tests run in the ordinary test suite.
 
 As with any custom image parser, regression tests are not a substitute for a security audit or a comprehensive external fuzzing campaign.
 
@@ -662,26 +662,9 @@ public class CustomPanel
 }
 ```
 
-## Target Frameworks
+## Target Framework
 
-This library supports the following target frameworks:
-
-- **.NET Standard 2.0**: Maximum compatibility with .NET Framework, .NET Core, and Xamarin
-- **.NET 6.0**: Modern .NET with long-term support
-- **.NET 10.0**: Latest .NET features and performance improvements
-
-## Platform-Specific Notes
-
-### .NET Standard 2.0
-
-On .NET Standard 2.0, the library includes custom implementations for HTML color conversion that handle:
-- Standard hex color formats (`#RGB`, `#RRGGBB`)
-- Transparency in hex format (`#RRGGBBAA`)
-- Special case for `LightGrey` vs `LightGray` naming differences
-
-### .NET 6.0+
-
-On .NET 6.0 and later, the library leverages the built-in `ColorTranslator` class for improved performance and compatibility.
+Ecng.Drawing targets .NET 10 and uses `ColorTranslator` for HTML color conversion.
 
 ## Best Practices
 

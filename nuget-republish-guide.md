@@ -42,9 +42,7 @@ python scripts/nuget-republish.py all                   # every publishable Ecng
   e.g. `Microsoft.Windows.CsWin32`, `JetBrains.Annotations`).
 - Pulls the latest published nuspec for each Ecng package via the
   flatcontainer API.
-- Reads **all** `<dependency>` entries (including same id under several
-  TFM groups, e.g. `Microsoft.Extensions.Logging.Abstractions` 10.0.6
-  for net10 and 8.0.3 for net6).
+- Reads every dependency in the published nuspec, including version ranges from different target frameworks.
 - Resolves every floating mask in csproj against current nuget.org and
   picks the highest stable match.
 - A package is stale when no published version of a dependency equals

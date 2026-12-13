@@ -3,18 +3,12 @@ namespace Ecng.Serialization;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 
-#if !NET5_0_OR_GREATER
-using Ecng.Common;
-#endif
-
 /// <summary>
 /// Provides extension methods for reading from and writing to spans.
 /// </summary>
 public static class SpanExtensions
 {
-#if NET5_0_OR_GREATER
 	private const int _halfSize = 2; // sizeof(Half)
-#endif
 	private const int _floatSize = sizeof(float);
 	private const int _doubleSize = sizeof(double);
 	private const int _shortSize = sizeof(short);
@@ -202,17 +196,12 @@ public static class SpanExtensions
 		var slice = span.Slice(position, _charSize);
 
 		var value =
-#if NET5_0_OR_GREATER
 			BitConverter.ToChar(slice)
-#else
-			slice.ToArray().To<char>()
-#endif
 		;
 		position += _charSize;
 		return value;
 	}
 
-#if NET5_0_OR_GREATER
 	/// <summary>
 	/// Reads a half-precision floating-point number from the specified read-only span at the current position.
 	/// </summary>
@@ -232,7 +221,6 @@ public static class SpanExtensions
 
 		return value;
 	}
-#endif
 
 	/// <summary>
 	/// Reads a single-precision floating-point number from the specified read-only span at the current position.
@@ -245,18 +233,9 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, _floatSize);
 
-#if NET5_0_OR_GREATER
 		var value = isBigEndian
 			? BinaryPrimitives.ReadSingleBigEndian(slice)
 			: BinaryPrimitives.ReadSingleLittleEndian(slice);
-#else
-		var bytes = slice.ToArray();
-
-		if (isBigEndian != BitConverter.IsLittleEndian)
-			Array.Reverse(bytes);
-
-		var value = BitConverter.ToSingle(bytes, 0);
-#endif
 
 		position += _floatSize;
 
@@ -274,18 +253,9 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, _doubleSize);
 
-#if NET5_0_OR_GREATER
 		var value = isBigEndian
 			? BinaryPrimitives.ReadDoubleBigEndian(slice)
 			: BinaryPrimitives.ReadDoubleLittleEndian(slice);
-#else
-		var bytes = slice.ToArray();
-
-		if (isBigEndian != BitConverter.IsLittleEndian)
-			Array.Reverse(bytes);
-
-		var value = BitConverter.ToDouble(bytes, 0);
-#endif
 
 		position += _doubleSize;
 
@@ -302,11 +272,7 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, 16);
 		var value = new Guid(
-#if NET5_0_OR_GREATER
 			slice
-#else
-			slice.ToArray()
-#endif
 		);
 		position += 16;
 		return value;
@@ -541,16 +507,11 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, _charSize);
 
-#if NET5_0_OR_GREATER
 		BitConverter.TryWriteBytes(slice, value);
-#else
-		value.To<byte[]>().CopyTo(slice);
-#endif
 
 		position += _charSize;
 	}
 
-#if NET5_0_OR_GREATER
 	/// <summary>
 	/// Writes a half-precision floating-point number to the specified span at the current position.
 	/// </summary>
@@ -569,7 +530,6 @@ public static class SpanExtensions
 
 		position += _halfSize;
 	}
-#endif
 
 	/// <summary>
 	/// Writes a single-precision floating-point number to the specified span at the current position.
@@ -582,19 +542,10 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, _floatSize);
 
-#if NET5_0_OR_GREATER
 		if (isBigEndian)
 			BinaryPrimitives.WriteSingleBigEndian(slice, value);
 		else
 			BinaryPrimitives.WriteSingleLittleEndian(slice, value);
-#else
-		var bytes = value.To<byte[]>();
-
-		if (isBigEndian != BitConverter.IsLittleEndian)
-			Array.Reverse(bytes);
-
-		bytes.CopyTo(slice);
-#endif
 
 		position += _floatSize;
 	}
@@ -610,19 +561,10 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, _doubleSize);
 
-#if NET5_0_OR_GREATER
 		if (isBigEndian)
 			BinaryPrimitives.WriteDoubleBigEndian(slice, value);
 		else
 			BinaryPrimitives.WriteDoubleLittleEndian(slice, value);
-#else
-		var bytes = value.To<byte[]>();
-
-		if (isBigEndian != BitConverter.IsLittleEndian)
-			Array.Reverse(bytes);
-
-		bytes.CopyTo(slice);
-#endif
 
 		position += _doubleSize;
 	}
@@ -637,11 +579,7 @@ public static class SpanExtensions
 	{
 		var slice = span.Slice(position, 16);
 
-#if NET5_0_OR_GREATER
 		value.TryWriteBytes(slice);
-#else
-		value.To<byte[]>().CopyTo(slice);
-#endif
 
 		position += 16;
 	}
@@ -678,11 +616,7 @@ public static class SpanExtensions
 			return;
 
 		MemoryMarshal.Write(span.Slice(position, size),
-#if NET8_0_OR_GREATER
 			in
-#else
-			ref
-#endif
 		value);
 
 		position += size;
@@ -712,11 +646,7 @@ public static class SpanExtensions
 		for (var i = 0; i < array.Length; i++)
 		{
 			MemoryMarshal.Write(targetSpan.Slice(i * elementSize, elementSize),
-#if NET8_0_OR_GREATER
 			in
-#else
-			ref
-#endif
 			array[i]);
 		}
 

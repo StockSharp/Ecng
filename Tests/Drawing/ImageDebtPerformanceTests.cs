@@ -1,4 +1,3 @@
-#if NET10_0
 namespace Ecng.Tests.Drawing;
 
 using System.Diagnostics;
@@ -194,4 +193,3 @@ internal sealed class SiteImageReference : IDisposable
 
 	public void Dispose() => AssemblyLoadContext.Default.Resolving -= Resolve;
 }
-#endif

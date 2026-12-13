@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.ComponentModel;
 using System.Linq.Expressions;
@@ -233,5 +231,3 @@ public class HeldReadsTests : BaseTestClass
 		IsTrue(list.OnGetGroupCalls <= 2, $"the table was read {list.OnGetGroupCalls} times");
 	}
 }
-
-#endif

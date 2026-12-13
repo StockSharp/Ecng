@@ -247,17 +247,12 @@ public static class CryptoHelper
 
 	private static byte[] DeriveKey(string passPhrase, byte[] salt, bool legacy)
 	{
-#if NET10_0_OR_GREATER
 		return Rfc2898DeriveBytes.Pbkdf2(
 			passPhrase,
 			salt,
 			legacy ? _legacyDerivationIterations : _derivationIterations,
 			legacy ? _legacyDerivationHash : _derivationHash,
 			_keySize / 8);
-#else
-		using var password = new Rfc2898DeriveBytes(passPhrase, salt, legacy ? _legacyDerivationIterations : _derivationIterations);
-		return password.GetBytes(_keySize / 8);
-#endif
 	}
 
 	private static byte[] TransformAes(bool isEncrypt, byte[] inputBytes, string passPhrase, byte[] salt, byte[] iv)
@@ -336,12 +331,7 @@ public static class CryptoHelper
 	public static string Md5(this byte[] value)
 	{
 		ArgumentNullException.ThrowIfNull(value);
-#if NET6_0_OR_GREATER
 		return MD5.HashData(value).Digest();
-#else
-		using var algo = MD5.Create();
-		return algo.ComputeHash(value).Digest();
-#endif
 	}
 
 	/// <summary>
@@ -352,12 +342,7 @@ public static class CryptoHelper
 	public static string Sha256(this byte[] value)
 	{
 		ArgumentNullException.ThrowIfNull(value);
-#if NET6_0_OR_GREATER
 		return SHA256.HashData(value).Digest();
-#else
-		using var algo = SHA256.Create();
-		return algo.ComputeHash(value).Digest();
-#endif
 	}
 
 	/// <summary>
@@ -368,12 +353,7 @@ public static class CryptoHelper
 	public static string Sha512(this byte[] value)
 	{
 		ArgumentNullException.ThrowIfNull(value);
-#if NET6_0_OR_GREATER
 		return SHA512.HashData(value).Digest();
-#else
-		using var algo = SHA512.Create();
-		return algo.ComputeHash(value).Digest();
-#endif
 	}
 
 	/// <summary>

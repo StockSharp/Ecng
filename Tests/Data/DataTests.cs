@@ -409,7 +409,6 @@ public class DataTests : BaseTestClass
 		notifications.Contains(nameof(DatabaseConnectionPair.Title)).AssertTrue();
 	}
 
-#if NET10_0_OR_GREATER
 	[TestMethod]
 	public void SerializationItem_HashCodeTracksEqualityAfterMutation()
 	{
@@ -449,5 +448,4 @@ public class DataTests : BaseTestClass
 		collection.TryGetItem("Second", out var second).AssertTrue();
 		second.Value.AssertEqual(2);
 	}
-#endif
 }

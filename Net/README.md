@@ -4,7 +4,7 @@ A comprehensive networking library providing essential utilities for working wit
 
 ## Overview
 
-Ecng.Net is a core networking helper library that simplifies common networking tasks including URL manipulation, HTTP client operations, socket management, multicast operations, email handling, and network path validation. The library is built on .NET Standard 2.0 and supports modern .NET versions including .NET 6.0 and .NET 10.0.
+Ecng.Net is a core networking helper library that simplifies common networking tasks including URL manipulation, HTTP client operations, socket management, multicast operations, email handling, and network path validation. The library targets .NET 10.
 
 ## Installation
 
@@ -904,7 +904,7 @@ int mtuSize = NetworkHelper.MtuSize; // 1600 bytes
 
 ## Dependencies
 
-- .NET Standard 2.0+
+- .NET 10
 - Ecng.ComponentModel
 - Newtonsoft.Json
 
@@ -924,8 +924,6 @@ Most classes in this library are not thread-safe by default. When using from mul
 
 ## Platform Support
 
-- .NET Standard 2.0
-- .NET 6.0
 - .NET 10.0
 - Cross-platform (Windows, Linux, macOS)
 

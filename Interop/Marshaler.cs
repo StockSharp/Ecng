@@ -4,9 +4,7 @@ using System.ComponentModel;
 
 using Ecng.IO;
 
-#if NETCOREAPP
 using CoreNativeLib = System.Runtime.InteropServices.NativeLibrary;
-#endif
 
 /// <summary>
 /// Provides a collection of extended methods that manipulate and extend the functionality of the <see cref="Marshal"/> class for interoperating with unmanaged memory and libraries.
@@ -291,17 +289,6 @@ public unsafe static class Marshaler
 		return null;
 	}
 
-#if !NETCOREAPP
-	[DllImport("kernel32", SetLastError = true, CallingConvention = CallingConvention.StdCall, EntryPoint = "LoadLibrary")]
-	private static extern IntPtr Kernel32LoadLibrary([In] string dllname);
-
-	[DllImport("kernel32", SetLastError = true, CallingConvention = CallingConvention.StdCall, EntryPoint = "FreeLibrary")]
-	private static extern bool Kernel32FreeLibrary([In] IntPtr hModule);
-
-	[DllImport("kernel32", SetLastError = true, CallingConvention = CallingConvention.StdCall, EntryPoint = "GetProcAddress")]
-	private static extern IntPtr Kernel32GetProcAddress([In] IntPtr hModule, [In] string procName);
-#endif
-
 	/// <summary>
 	/// Loads an unmanaged library from the specified path.
 	/// </summary>
@@ -314,11 +301,7 @@ public unsafe static class Marshaler
 		if (dllPath.IsEmpty())
 			throw new ArgumentNullException(nameof(dllPath));
 
-#if NETCOREAPP
 		var handler = CoreNativeLib.Load(dllPath);
-#else
-		var handler = Kernel32LoadLibrary(dllPath);
-#endif
 
 		if (handler == IntPtr.Zero)
 			throw new ArgumentException($"Error load library '{dllPath}'.", nameof(dllPath), new Win32Exception());
@@ -333,12 +316,8 @@ public unsafe static class Marshaler
 	/// <returns><c>true</c> if the library was successfully freed; otherwise, <c>false</c>.</returns>
 	public static bool FreeLibrary(this IntPtr hModule)
 	{
-#if NETCOREAPP
 		CoreNativeLib.Free(hModule);
 		return true;
-#else
-		return Kernel32FreeLibrary(hModule);
-#endif
 	}
 
 	/// <summary>
@@ -365,12 +344,7 @@ public unsafe static class Marshaler
 	/// <returns><c>true</c> if the procedure address was found; otherwise, <c>false</c>.</returns>
 	public static bool TryGetProcAddress(this IntPtr hModule, string procName, out IntPtr address)
 	{
-#if NETCOREAPP
 		return CoreNativeLib.TryGetExport(hModule, procName, out address);
-#else
-		address = Kernel32GetProcAddress(hModule, procName);
-		return address != IntPtr.Zero;
-#endif
 	}
 
 	/// <summary>

@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Data.Common;
@@ -140,5 +138,3 @@ public class SqlDialectFkMetadataTests : BaseTestClass
 		}
 	}
 }
-
-#endif

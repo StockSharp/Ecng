@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 
@@ -41,7 +39,6 @@ public class GuidIdentityTranslationTests : BaseTestClass
 
 	private sealed class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -107,5 +104,3 @@ public class GuidIdentityTranslationTests : BaseTestClass
 		sql.Contains("[e].*").AssertTrue($"Expected [e].* default projection, got: {sql}");
 	}
 }
-
-#endif

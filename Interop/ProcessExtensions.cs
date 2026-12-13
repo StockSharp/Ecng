@@ -37,11 +37,7 @@ public static class ProcessExtensions
 	private static extern int prctl(int option, ulong arg2, ulong arg3, ulong arg4, ulong arg5);
 
 	private static int GetCurrentProcessId() =>
-#if NET6_0_OR_GREATER
 		Environment.ProcessId
-#else
-		Process.GetCurrentProcess().Id
-#endif
 	;
 
 	/// <summary>

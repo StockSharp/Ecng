@@ -10,7 +10,6 @@ internal static class PngRowFilter
 	public static int SumVectors(ReadOnlySpan<byte> row, ReadOnlySpan<byte> above, byte[][] candidates, int index,
 		ref long none, ref long sub, ref long up, ref long average, ref long paeth)
 	{
-#if NET7_0_OR_GREATER
 		if (!Vector128.IsHardwareAccelerated) return index;
 		long n = 0, s = 0, u = 0, a = 0, p = 0;
 		ref var source = ref MemoryMarshal.GetReference(row);
@@ -48,11 +47,9 @@ internal static class PngRowFilter
 		up += u;
 		average += a;
 		paeth += p;
-#endif
 		return index;
 	}
 
-#if NET7_0_OR_GREATER
 	private static Vector128<short> Paeth(Vector128<short> left, Vector128<short> top, Vector128<short> corner)
 	{
 		var leftError = Vector128.Abs(top - corner);
@@ -73,5 +70,4 @@ internal static class PngRowFilter
 		}
 		return Vector128.Sum(Vector128.WidenLower(magnitude)) + Vector128.Sum(Vector128.WidenUpper(magnitude));
 	}
-#endif
 }

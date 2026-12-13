@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Analyzers;
 
 using System;
@@ -460,5 +458,3 @@ public class SyncQueryAnalyzerTests : BaseTestClass
 		AreEqual(0, diags.Length, "a terminal on an IQueryable parameter was flagged");
 	}
 }
-
-#endif

@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Data.Common;
@@ -130,5 +128,3 @@ public class SchemaMigratorFkTests : BaseTestClass
 			$"Second pass of the migrator should be a no-op; got SQL: {sql2}");
 	}
 }
-
-#endif

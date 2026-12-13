@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 
@@ -212,5 +210,3 @@ public class BulkSourceSwapTests : BaseTestClass
 		Throws<ArgumentNullException>(() => Lefts().Expression.ReplaceSources(null));
 	}
 }
-
-#endif

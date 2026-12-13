@@ -101,15 +101,7 @@ public class SeededRandomProvider(int seed) : IRandomProvider
 /// </remarks>
 public class DefaultRandomProvider : IRandomProvider
 {
-#if NET6_0_OR_GREATER
 	private static Random Random => Random.Shared;
-#else
-	[ThreadStatic]
-	private static Random _threadRandom;
-	private static long _globalSeed = DateTime.UtcNow.Ticks;
-
-	private static Random Random => _threadRandom ??= new((int)(Interlocked.Increment(ref _globalSeed) ^ Environment.TickCount ^ Environment.CurrentManagedThreadId ^ (DateTime.UtcNow.Ticks >> 32)));
-#endif
 
 	/// <inheritdoc />
 	public int Next(int min, int max) => Random.NextInclusive(min, max);

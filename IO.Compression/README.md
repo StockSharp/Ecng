@@ -12,11 +12,9 @@ Ecng.IO is part of the Ecng system framework by StockSharp, offering powerful he
 - Stream manipulation utilities
 - Path management
 
-## Target Frameworks
+## Target Framework
 
-- .NET Standard 2.0
-- .NET 6.0
-- .NET 10.0
+- .NET 10
 
 ## Installation
 
@@ -170,9 +168,8 @@ await foreach (var (name, body) in zipStream.UnzipAsync(leaveOpen: true, cancell
     await ProcessEntryAsync(name, body, timeout.Token);
 ```
 
-.NET 10 uses `ZipArchive.CreateAsync` and `ZipArchiveEntry.OpenAsync`. On .NET 6,
-non-seekable input is copied asynchronously to memory before opening the archive.
-Non-seekable ZIP input still requires buffering the complete archive; use a
+.NET 10 uses `ZipArchive.CreateAsync` and `ZipArchiveEntry.OpenAsync`.
+Non-seekable ZIP input requires buffering the complete archive. Use a
 seekable file stream for large archives that must not be buffered in memory.
 Supply a token with a deadline for network input: `HttpClient.GetStreamAsync`'s own timeout ends
 after the response headers. Pass cancellation to entry reads as well.
@@ -622,11 +619,11 @@ catch (IOException ex)
 ## Performance Tips
 
 1. **Use async methods** for I/O-bound operations to avoid blocking threads
-2. **Use Span/Memory APIs** on .NET 6.0+ for better performance and less allocation
+2. **Use Span/Memory APIs** for better performance and fewer allocations
 3. **Choose appropriate compression levels**:
    - `CompressionLevel.Fastest` - Quick but larger files
    - `CompressionLevel.Optimal` - Balanced (default)
-   - `CompressionLevel.SmallestSize` - Slow but smallest files (.NET 7+)
+   - `CompressionLevel.SmallestSize` - Slow but smallest files
 4. **Adjust buffer sizes** based on your data and memory constraints
 5. **Use Fossil Delta** for incremental updates instead of full file transfers
 

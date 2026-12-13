@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 using System.Reflection;
@@ -22,7 +20,6 @@ public class ExpressionQueryTranslatorTests : BaseTestClass
 
 	private class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -2012,7 +2009,6 @@ public class ExpressionQueryTranslatorTests : BaseTestClass
 	}
 
 	#endregion
-
 }
 
 /// <summary>
@@ -2041,5 +2037,3 @@ public class VTestPersonWithTasks : IDbPersistable
 	public ValueTask LoadAsync(SettingsStorage storage, IStorage db, CancellationToken cancellationToken)
 		=> default;
 }
-
-#endif

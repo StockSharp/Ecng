@@ -790,8 +790,6 @@ The library detects the following CI environments:
 
 ## Platform Support
 
-- .NET Standard 2.0+
-- .NET 6.0+
 - .NET 10.0+
 
 ## Dependencies

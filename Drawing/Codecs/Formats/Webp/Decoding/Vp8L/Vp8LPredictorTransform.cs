@@ -252,7 +252,6 @@ internal static class Vp8LPredictorTransform
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private static uint Select(uint a, uint b, uint c)
 	{
-#if NET7_0_OR_GREATER
 		if (!Vector128.IsHardwareAccelerated)
 		{
 			return SelectScalar(a, b, c);
@@ -273,9 +272,6 @@ internal static class Vp8LPredictorTransform
 		uint distanceToA = (uint)(((pairSums >> 32) & 0xFFFF) + ((pairSums >> 48) & 0xFFFF));
 
 		return distanceToB <= distanceToA ? a : b;
-#else
-		return SelectScalar(a, b, c);
-#endif
 	}
 	internal static uint SelectScalar(uint a, uint b, uint c)
 	{

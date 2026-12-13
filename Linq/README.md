@@ -779,13 +779,9 @@ public class Product
 
 ---
 
-## Framework Compatibility
+## Target Framework
 
-- **.NET Standard 2.0** - Includes compatibility layer for IAsyncEnumerable operations
-- **.NET 6.0** - Full support for modern async patterns
-- **.NET 10.0+** - Native IAsyncEnumerable support
-
-The library automatically provides IAsyncEnumerable extension methods for frameworks that don't include them natively (pre-.NET 10.0).
+Ecng.Linq targets .NET 10 and uses its built-in asynchronous LINQ operators.
 
 ---
 

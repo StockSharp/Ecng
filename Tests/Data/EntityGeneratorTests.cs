@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using Ecng.Serialization;
@@ -913,5 +911,3 @@ public class EntityGeneratorTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

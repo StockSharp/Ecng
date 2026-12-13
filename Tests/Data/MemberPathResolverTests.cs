@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
@@ -279,5 +277,3 @@ public class MemberPathResolverTests : BaseTestClass
 		public TestAccountState State { get; set; }
 	}
 }
-
-#endif

@@ -13,7 +13,6 @@ internal static class JpegInputColorConverter
 	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static bool TryReadBlock(RasterImage image, int left, int top, Span<double> y, Span<double> cb, Span<double> cr)
 	{
-#if NET7_0_OR_GREATER
 		if (!Avx.IsSupported || left + 8 > image.Width || top + 8 > image.Height) return false;
 		ref var pixels = ref MemoryMarshal.GetArrayDataReference(image.Pixels);
 		for (var row = 0; row < 8; row++)
@@ -23,15 +22,11 @@ internal static class JpegInputColorConverter
 			Convert(packed.GetUpper(), y, cb, cr, row * 8 + 4);
 		}
 		return true;
-#else
-		return false;
-#endif
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static bool TryReadBlock(RasterImage image, int left, int top, ref JpegBlock8x8F y, ref JpegBlock8x8F cb, ref JpegBlock8x8F cr)
 	{
-#if NET7_0_OR_GREATER
 		if (!Avx.IsSupported || left + 8 > image.Width || top + 8 > image.Height) return false;
 		ref var pixels = ref MemoryMarshal.GetArrayDataReference(image.Pixels);
 		ref float yStart = ref Unsafe.As<JpegBlock8x8F, float>(ref y);
@@ -48,12 +43,8 @@ internal static class JpegInputColorConverter
 				Unsafe.WriteUnaligned(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref crStart, at)), Avx.ConvertToVector128Single(red));
 			}
 		return true;
-#else
-		return false;
-#endif
 	}
 
-#if NET7_0_OR_GREATER
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private static void Convert(Vector128<uint> pixels, Span<double> y, Span<double> cb, Span<double> cr, int offset)
 	{
@@ -89,5 +80,4 @@ internal static class JpegInputColorConverter
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private static Vector256<double> Widen(Vector128<uint> values)
 		=> Avx.ConvertToVector256Double(values.AsInt32());
-#endif
 }

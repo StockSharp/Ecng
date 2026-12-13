@@ -69,12 +69,7 @@ public class AsymmetricCryptographer : Disposable
 				return rsa.SignData(data, hashAlgoName, RSASignaturePadding.Pkcs1);
 			else if (Value is DSA dsa)
 			{
-#if NET6_0_OR_GREATER
 				return dsa.SignData(data, hashAlgoName);
-#else
-				var hashValue = hash.ComputeHash(data);
-				return dsa.CreateSignature(hashValue);
-#endif
 			}
 			else
 				throw new NotSupportedException($"Signature creation is not supported for algorithm type {Value.GetType().Name}");
@@ -88,14 +83,7 @@ public class AsymmetricCryptographer : Disposable
 			}
 			else if (Value is DSA dsa)
 			{
-#if NET6_0_OR_GREATER
 				return VerifyDsa(dsa, data, signature);
-#else
-				// .NET Standard 2.0: use SHA1 hash manually
-				using var sha1 = SHA1.Create();
-				var hashValue = sha1.ComputeHash(data);
-				return dsa.VerifySignature(hashValue, signature);
-#endif
 			}
 			else
 				throw new NotSupportedException($"Signature verification is not supported for algorithm type {Value.GetType().Name}");
@@ -127,7 +115,6 @@ public class AsymmetricCryptographer : Disposable
 			return false;
 		}
 
-#if NET6_0_OR_GREATER
 		private static bool VerifyDsa(DSA dsa, byte[] data, byte[] signature)
 		{
 			foreach (var hash in _signatureHashes)
@@ -144,7 +131,6 @@ public class AsymmetricCryptographer : Disposable
 
 			return false;
 		}
-#endif
 
 		public override Wrapper<AsymmetricAlgorithm> Clone()
 		{

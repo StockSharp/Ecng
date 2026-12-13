@@ -81,7 +81,6 @@ internal static class TiffSampleWriter
 			var multiplierVector256 = Vector256.Create(multiplier);
 			var multiplierVector128 = Vector128.Create(multiplier);
 
-#if NET7_0_OR_GREATER
 			if (Vector256.IsHardwareAccelerated)
 			{
 				for (; i + 32 <= samples.Length; i += 32)
@@ -102,7 +101,6 @@ internal static class TiffSampleWriter
 					(invert ? ~narrowed : narrowed).StoreUnsafe(ref destRow[i]);
 				}
 			}
-#endif
 		}
 
 		for (; i < samples.Length; i++)
@@ -123,7 +121,6 @@ internal static class TiffSampleWriter
 		}
 
 		int i = 0;
-#if NET7_0_OR_GREATER
 		if (Vector256.IsHardwareAccelerated)
 		{
 			for (; i + 16 <= samples.Length; i += 16)
@@ -138,7 +135,6 @@ internal static class TiffSampleWriter
 				(~Vector128.LoadUnsafe(in samples[i])).StoreUnsafe(ref dest[i]);
 			}
 		}
-#endif
 
 		for (; i < samples.Length; i++)
 		{
@@ -148,7 +144,6 @@ internal static class TiffSampleWriter
 	private static void NarrowSamplesToBytes(ReadOnlySpan<ushort> samples, Span<byte> destRow)
 	{
 		int i = 0;
-#if NET7_0_OR_GREATER
 		if (Vector256.IsHardwareAccelerated)
 		{
 			for (; i + 32 <= samples.Length; i += 32)
@@ -167,7 +162,6 @@ internal static class TiffSampleWriter
 				Vector128.Narrow(lo, hi).StoreUnsafe(ref destRow[i]);
 			}
 		}
-#endif
 
 		for (; i < samples.Length; i++)
 		{

@@ -15,7 +15,6 @@ the Ecng.Drawing NuGet package under `licenses/`.
 Adaptations made for Ecng:
 
 - Internal namespaces and image/metadata adapters replace the upstream public APIs.
-- .NET 6 uses scalar implementations where newer generic vector APIs are unavailable.
 - Pixel, input, animation and estimated working-memory limits are applied by Ecng's wrappers and decoder allocations.
 - TIFF rejects incomplete uncompressed, PackBits and LZW strip output.
 - TIFF strip decompression and JPEG thumbnail scans retain bounded rows instead of full source pixels or coefficients.

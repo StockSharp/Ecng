@@ -1,11 +1,9 @@
 ﻿namespace Ecng.Tests.Data;
 
-#if NET10_0_OR_GREATER
 using System.Data;
 using System.Data.Common;
 
 using Npgsql;
-#endif
 
 using Ecng.Data;
 using Ecng.Data.Sql;
@@ -1240,7 +1238,6 @@ public class SqlDialectTests : BaseTestClass
 	public void NormalizeDbType_TemporalTypesRoundTrip(string dialectName, string dbType, string expected)
 		=> GetDialect(dialectName).NormalizeDbType(dbType).AssertEqual(expected);
 
-#if NET10_0_OR_GREATER
 	/// <summary>
 	/// PrepareParameter re-binds DateTime as DateTimeOffset because Npgsql refuses a
 	/// Kind=Utc DateTime on a `timestamp without time zone` binding. A DateOnly reaches
@@ -1276,7 +1273,6 @@ public class SqlDialectTests : BaseTestClass
 		parameter.DbType.AssertEqual(DbType.DateTimeOffset);
 		parameter.Value.AssertEqual(new DateTimeOffset(new DateTime(2024, 3, 1, 13, 45, 0, DateTimeKind.Utc)));
 	}
-#endif
 
 	[TestMethod]
 	public void SQLiteDialect_ListUserTablesSql_EscapesInternalTablePrefixUnderscore()
@@ -1595,8 +1591,6 @@ public class SqlDialectTests : BaseTestClass
 	}
 
 	#endregion
-
-#if NET10_0_OR_GREATER
 
 	#region ReadDbForeignKeysAsync composite FK
 
@@ -1968,6 +1962,4 @@ public class SqlDialectTests : BaseTestClass
 	}
 
 	#endregion
-
-#endif
 }

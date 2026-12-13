@@ -45,9 +45,7 @@ public class JsonMediaTypeFormatter : IMediaTypeFormatter
 	public async Task<T> DeserializeAsync<T>(HttpContent content, CancellationToken cancellationToken)
 	{
 		var stream = await content.ReadAsStreamAsync(
-#if NET5_0_OR_GREATER
 			cancellationToken
-#endif
 		).NoWait();
 
 		return await JsonSerializer.DeserializeAsync<T>(stream, Options, cancellationToken).NoWait();

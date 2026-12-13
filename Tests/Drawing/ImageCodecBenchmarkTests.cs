@@ -1,6 +1,5 @@
 namespace Ecng.Tests.Drawing;
 
-#if NET10_0
 using System.Diagnostics;
 using System.Drawing;
 
@@ -289,4 +288,3 @@ public class ImageCodecBenchmarkTests : BaseTestClass
 
 	private sealed record Sample(double Milliseconds, long AllocatedBytes);
 }
-#endif

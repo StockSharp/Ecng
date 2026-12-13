@@ -23,7 +23,7 @@ Run correctness before timing:
 
 ```sh
 dotnet build Ecng.slnx --no-restore --configuration Release
-dotnet test Tests/Tests.csproj --no-build --no-restore -c Release -f net10.0 \
+dotnet test Tests/Tests.csproj --no-build --no-restore -c Release \
   --settings path/to/measurement.runsettings \
   --filter "FullyQualifiedName~GeneratedCorpus_DecodedPixelsMatchIndependentDecoder" \
   --blame-hang-timeout 60s --blame-hang-dump-type none \
@@ -68,9 +68,9 @@ Luminance SSIM uses weights 0.299/0.587/0.114, the valid 11x11 Gaussian window w
 sigma 1.5, K1=0.01, K2=0.03 and range 255, following the
 [authors' SSIM reference](https://www.cns.nyu.edu/~lcv/ssim/index.html).
 Identical pixels have infinite PSNR. Analytical metric tests and JPEG quality
-control tests run on both net6.0 and net10.0 without the external reference.
+control tests run on .NET 10 without the external reference.
 The independent resize integral is also checked against hand-calculated opaque,
-fractional-coverage and transparent-color cases on both frameworks.
+fractional-coverage and transparent-color cases.
 
 Results are saved in `ImageBenchmarkOutputPath` (or the default described above):
 individual JSON measurements, a combined
@@ -91,7 +91,7 @@ Run these tests alone in Release, with the reference assembly, one test worker
 and explicit per-test/session timeouts:
 
 ```sh
-dotnet test Tests/Tests.csproj --no-build --no-restore -c Release -f net10.0 \
+dotnet test Tests/Tests.csproj --no-build --no-restore -c Release \
   --settings path/to/measurement.runsettings \
   --filter "TestCategory=DrawingPerformance" \
   --blame-hang-timeout 60s --blame-hang-dump-type none \
@@ -124,7 +124,7 @@ VP8/VP8L thumbnails with libwebp PNG references under 128 KiB or 4 MiB budgets.
 a 1 MiB budget, and rejects a budget too small for one tile. Individual AV1 tiles
 retain reconstruction planes; the working-byte estimate does not measure total
 process memory. `JpegDctParityTests` checks portable/vector DCT coefficients,
-quantization ties, signs and overflow on both frameworks.
+quantization ties, signs and overflow.
 `JpegEncoderCacheTests` exercises entropy-symbol caching, coefficient caching
 and the bounded two-pass path, independently decodes the result and verifies
 that pooled-buffer reuse keeps output deterministic.

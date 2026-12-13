@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.ComponentModel;
 
 using System;
@@ -371,5 +369,3 @@ namespace T { public partial class Vm : NotifiableObject { [ObservableProperty][
 		return (generatorDiagnostics, output);
 	}
 }
-
-#endif

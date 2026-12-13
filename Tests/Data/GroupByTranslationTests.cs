@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 
@@ -22,7 +20,6 @@ public class GroupByTranslationTests : BaseTestClass
 
 	private sealed class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -478,5 +475,3 @@ public class GroupByTranslationTests : BaseTestClass
 		(having >= 0 && having < outer).AssertTrue($"The grand total must be counted as one group after HAVING, not as its rows, got: {sql}");
 	}
 }
-
-#endif

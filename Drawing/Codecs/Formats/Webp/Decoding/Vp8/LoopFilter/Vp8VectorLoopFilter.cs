@@ -12,7 +12,6 @@ using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 
-#if NET7_0_OR_GREATER
 internal static class Vp8VectorLoopFilter
 {
 	private const int Taps = 8;
@@ -375,5 +374,3 @@ internal static class Vp8VectorLoopFilter
 	private static void Store(Span<byte> plane, int offset, Vector128<short> lower, Vector128<short> upper) =>
 		Vector128.Narrow(lower, upper).AsByte().StoreUnsafe(ref plane[offset]);
 }
-
-#endif

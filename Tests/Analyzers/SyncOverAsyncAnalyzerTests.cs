@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Analyzers;
 
 using System;
@@ -205,5 +203,3 @@ public class SyncOverAsyncAnalyzerTests : BaseTestClass
 		diags.Any(d => d.Id == _diagId).AssertFalse($"unexpected {_diagId} on properly awaited code");
 	}
 }
-
-#endif

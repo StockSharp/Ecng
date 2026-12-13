@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Collections.Immutable;
@@ -180,5 +178,3 @@ namespace DriverRec
 		Failed(diagnostics).AssertFalse("Generator must handle self-referencing inner types without crashing");
 	}
 }
-
-#endif

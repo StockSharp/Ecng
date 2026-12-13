@@ -86,7 +86,6 @@ internal static class Vp8IntraPredictionWholeBlock
 
 		// Each pixel is clip(above + left - corner); 16-bit lanes hold the widest intermediate (-255..510)
 		// exactly, so clamping then narrowing matches ClipByte lane for lane.
-#if NET7_0_OR_GREATER
 		if (Vector128.IsHardwareAccelerated && size is 16 or 8)
 		{
 			var aboveBytes = size == 16
@@ -115,7 +114,6 @@ internal static class Vp8IntraPredictionWholeBlock
 
 			return;
 		}
-#endif
 
 		for (int y = 0; y < size; y++)
 		{

@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 
@@ -31,7 +29,6 @@ public class JoinTranslationTests : BaseTestClass
 
 	private sealed class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -148,5 +145,3 @@ public class JoinTranslationTests : BaseTestClass
 		sql.Contains("[Person]").AssertTrue($"Expected FK column [Person] in JOIN ON, got: {sql}");
 	}
 }
-
-#endif

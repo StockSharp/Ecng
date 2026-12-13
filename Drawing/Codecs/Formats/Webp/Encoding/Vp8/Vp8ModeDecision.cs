@@ -71,7 +71,6 @@ internal static class Vp8ModeDecision
 
 	private static int Sad(ReadOnlySpan<byte> a, int aOffset, int aStride, ReadOnlySpan<byte> b, int bOffset, int bStride, int size)
 	{
-#if NET7_0_OR_GREATER
 		if (Vector128.IsHardwareAccelerated)
 		{
 			switch (size)
@@ -84,7 +83,6 @@ internal static class Vp8ModeDecision
 					return Sad4(a, aOffset, aStride, b, bOffset, bStride);
 			}
 		}
-#endif
 
 		int sad = 0;
 		for (int y = 0; y < size; y++)
@@ -100,7 +98,6 @@ internal static class Vp8ModeDecision
 		return sad;
 	}
 
-#if NET7_0_OR_GREATER
 	private static int Sad16(ReadOnlySpan<byte> a, int aOffset, int aStride, ReadOnlySpan<byte> b, int bOffset, int bStride)
 	{
 		var acc = Vector128<ushort>.Zero;
@@ -152,5 +149,4 @@ internal static class Vp8ModeDecision
 			MemoryMarshal.Read<uint>(span.Slice(origin + stride, 4)),
 			MemoryMarshal.Read<uint>(span.Slice(origin + (2 * stride), 4)),
 			MemoryMarshal.Read<uint>(span.Slice(origin + (3 * stride), 4))).AsByte();
-#endif
 }

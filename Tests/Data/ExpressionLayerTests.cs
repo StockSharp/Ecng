@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.Linq.Expressions;
 
@@ -81,7 +79,6 @@ public class ExpressionLayerTests : BaseTestClass
 
 	private sealed class DummyQueryContext : IQueryContext
 	{
-
 		IAsyncEnumerable<TResult> IQueryContext.ExecuteEnumAsync<TSource, TResult>(Expression expression)
 			=> throw new NotSupportedException();
 
@@ -618,5 +615,3 @@ public class ExpressionLayerTests : BaseTestClass
 
 	#endregion
 }
-
-#endif

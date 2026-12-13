@@ -64,7 +64,6 @@ internal static class TiffBitUnpacker
 		var destBytes = MemoryMarshal.Cast<ushort, byte>(samplesOut);
 		int i = 0;
 
-#if NET7_0_OR_GREATER
 		if (Vector128.IsHardwareAccelerated)
 		{
 			for (; i + 16 <= bigEndianBytes.Length; i += 16)
@@ -73,7 +72,6 @@ internal static class TiffBitUnpacker
 				Vector128.Shuffle(v, SwapPairsShuffle128).StoreUnsafe(ref destBytes[i]);
 			}
 		}
-#endif
 
 		for (; i < bigEndianBytes.Length; i += 2)
 		{
@@ -85,7 +83,6 @@ internal static class TiffBitUnpacker
 	{
 		int i = 0;
 
-#if NET7_0_OR_GREATER
 		if (Vector256.IsHardwareAccelerated)
 		{
 			for (; i + 32 <= sampleCount; i += 32)
@@ -105,7 +102,6 @@ internal static class TiffBitUnpacker
 				Vector128.WidenUpper(bytes).StoreUnsafe(ref samplesOut[i + 8]);
 			}
 		}
-#endif
 
 		for (; i < sampleCount; i++)
 		{

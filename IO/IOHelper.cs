@@ -2,9 +2,6 @@ namespace Ecng.IO;
 
 using System.Reflection;
 using System.Globalization;
-#if !NET5_0_OR_GREATER
-using System.Runtime.InteropServices;
-#endif
 
 /// <summary>
 /// Provides helper methods for file and directory operations.
@@ -171,7 +168,6 @@ public static class IOHelper
 
 		var totalRead = 0;
 
-#if NET5_0_OR_GREATER
 		while (totalRead < buffer.Length)
 		{
 			var read = stream.Read(buffer[totalRead..].Span);
@@ -181,37 +177,6 @@ public static class IOHelper
 
 			totalRead += read;
 		}
-#else
-		if (MemoryMarshal.TryGetArray<byte>(buffer, out var segment))
-		{
-			while (totalRead < buffer.Length)
-            {
-                var read = stream.Read(segment.Array, segment.Offset + totalRead, buffer.Length - totalRead);
-
-                if (read <= 0)
-					throw new IOException($"Stream returned '{read}' bytes. Expected {buffer.Length - totalRead} more bytes.");
-
-                totalRead += read;
-            }
-		}
-		else
-		{
-			var tempBuffer = new byte[8192.Min(buffer.Length)];
-
-            while (totalRead < buffer.Length)
-            {
-                var bytesToRead = tempBuffer.Length.Min(buffer.Length - totalRead);
-
-                var read = stream.Read(tempBuffer, 0, bytesToRead);
-
-				if (read <= 0)
-					throw new IOException($"Stream returned '{read}' bytes. Expected {buffer.Length - totalRead} more bytes.");
-
-                tempBuffer.AsSpan(0, read).CopyTo(buffer.Span.Slice(totalRead));
-                totalRead += read;
-            }
-		}
-#endif
 	}
 
 	/// <summary>
@@ -377,9 +342,7 @@ public static class IOHelper
 	/// </summary>
 	/// <param name="stream">The MemoryStream to retrieve the buffer from.</param>
 	/// <returns>An ArraySegment containing the actual data from the MemoryStream.</returns>
-#if !NETSTANDARD2_0
 	[Obsolete("Use Span/Memory overloads instead.")]
-#endif
 	public static ArraySegment<byte> GetActualBuffer(this MemoryStream stream)
 	{
 		if (stream is null)
@@ -426,5 +389,4 @@ public static class IOHelper
 	/// <param name="path2">The second file path to compare.</param>
 	/// <returns>True if both paths are equal; otherwise, false.</returns>
 	public static bool IsPathsEqual(string path1, string path2) => path1.NormalizePath() == path2.NormalizePath();
-
 }

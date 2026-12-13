@@ -1,5 +1,4 @@
-﻿#if NET7_0_OR_GREATER
-namespace Ecng.Collections;
+﻿namespace Ecng.Collections;
 
 using System.Numerics;
 
@@ -207,4 +206,3 @@ public class NumericCircularBufferEx<TItem> : CircularBuffer<TItem>, ICircularBu
 			Min = new();
 	}
 }
-#endif

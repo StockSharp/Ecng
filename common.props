@@ -2,7 +2,7 @@
   <Import Project="common_versions.props" />
 
   <PropertyGroup>
-    <TargetFrameworks>net6.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
 
     <RootNamespace>Ecng.$(MSBuildProjectName)</RootNamespace>
     <AssemblyName>Ecng.$(MSBuildProjectName)</AssemblyName>
@@ -20,30 +20,7 @@
   <PropertyGroup Condition="
         '$(MSBuildProjectName)' == 'Interop.Windows'
       ">
-    <TargetFrameworks>net6.0-windows;net10.0-windows</TargetFrameworks>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="
-        '$(MSBuildProjectName)' == 'Tests' or
-        '$(MSBuildProjectName)' == 'UnitTesting'
-      ">
-    <TargetFrameworks>net6.0;net10.0</TargetFrameworks>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="
-        '$(MSBuildProjectName)' == 'Nuget' or
-        '$(MSBuildProjectName)' == 'Data.ORM'
-      ">
-    <TargetFrameworks>net10.0</TargetFrameworks>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="
-        $(MSBuildProjectName.StartsWith('Backup')) or
-        $(MSBuildProjectName.StartsWith('Compilation')) or
-        $(MSBuildProjectName.StartsWith('Excel.')) or
-        '$(MSBuildProjectName)' == 'Net.Udp'
-      ">
-    <TargetFrameworks>net6.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0-windows</TargetFrameworks>
   </PropertyGroup>
 
   <PropertyGroup Condition="
@@ -97,8 +74,4 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(MsCodeAnalysisVer)" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="$(MsCodeAnalysisAnalyzersVer)" PrivateAssets="all" />
   </ItemGroup>
-
-  <!--<ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)IsExternalInit.cs" Link="Properties\IsExternalInit.cs" />
-  </ItemGroup>-->
 </Project>

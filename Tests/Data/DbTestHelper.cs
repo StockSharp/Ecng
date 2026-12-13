@@ -30,10 +30,8 @@ static class DbTestHelper
 			if (_registered)
 				return;
 
-#if NET10_0_OR_GREATER
 			SqlServerDialect.Register(SqlClientFactory.Instance);
 			PostgreSqlDialect.Register(Npgsql.NpgsqlFactory.Instance);
-#endif
 			SQLiteDialect.Register(SqliteFactory.Instance);
 
 			_sqliteDbPath = Path.Combine(LocalFileSystem.Instance.GetTempPath(), "ecng_test.db");
@@ -72,9 +70,7 @@ static class DbTestHelper
 		return provider switch
 		{
 			DatabaseProviderRegistry.SqlServer => SqlClientFactory.Instance,
-#if NET10_0_OR_GREATER
 			DatabaseProviderRegistry.PostgreSql => Npgsql.NpgsqlFactory.Instance,
-#endif
 			DatabaseProviderRegistry.SQLite => SqliteFactory.Instance,
 			_ => throw new ArgumentException($"Unknown provider: {provider}"),
 		};
@@ -88,9 +84,7 @@ static class DbTestHelper
 		return provider switch
 		{
 			DatabaseProviderRegistry.SqlServer => SqlServerDialect.Instance,
-#if NET10_0_OR_GREATER
 			DatabaseProviderRegistry.PostgreSql => PostgreSqlDialect.Instance,
-#endif
 			DatabaseProviderRegistry.SQLite => SQLiteDialect.Instance,
 			_ => throw new ArgumentException($"Unknown provider: {provider}"),
 		};
@@ -118,17 +112,10 @@ static class DbTestHelper
 	/// </summary>
 	public static void SkipIfUnavailable(string provider)
 	{
-#if !NET10_0_OR_GREATER
-		if (provider is DatabaseProviderRegistry.SqlServer or DatabaseProviderRegistry.PostgreSql)
-			Assert.Inconclusive($"{provider} tests only run on .NET 10+");
-#endif
-
 		var connStr = TryGetConnectionString(provider);
 		if (connStr.IsEmpty())
 			Assert.Inconclusive($"Connection string not configured for {provider}.");
 	}
-
-#if NET10_0_OR_GREATER
 
 	/// <summary>
 	/// Creates a <see cref="Database"/> ORM instance for the given provider.
@@ -222,8 +209,6 @@ static class DbTestHelper
 		var sql = Query.CreateDropTable(tableName).Render(dialect);
 		ExecuteRaw(provider, sql);
 	}
-
-#endif
 
 	/// <summary>
 	/// Executes raw SQL using the given provider's factory and connection string.

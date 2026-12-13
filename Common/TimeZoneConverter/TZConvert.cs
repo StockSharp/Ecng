@@ -293,14 +293,7 @@ public static class TZConvert
 	{
 		IEnumerable<TimeZoneInfo> timeZones;
 
-#if NETSTANDARD2_0 || NETSTANDARD1_3
-		if (_isWindows)
-			timeZones = TimeZoneInfo.GetSystemTimeZones();
-		else
-			timeZones = GetSystemTimeZonesLinux();
-#else
 		timeZones = TimeZoneInfo.GetSystemTimeZones();
-#endif
 		var dict = new Dictionary<string, TimeZoneInfo>(StringComparer.OrdinalIgnoreCase);
 
 		foreach (var tz in timeZones)
@@ -309,47 +302,6 @@ public static class TZConvert
 				dict.Add(tz.Id, tz);
 		}
 
-#if NETSTANDARD2_0 || NETSTANDARD1_3
-		if (!_isWindows)
-		{
-			const string caSka = "Canada/East-Saskatchewan";
-			// Include special case to resolve deleted link
-			if (!dict.ContainsKey(caSka))
-			{
-				try
-				{
-					dict.Add(caSka, TimeZoneInfo.FindSystemTimeZoneById("Canada/Saskatchewan"));
-				}
-				catch
-				{
-				}
-			}
-		}
-#endif
 		return dict;
 	}
-
-#if NETSTANDARD2_0 || NETSTANDARD1_3
-	private static IEnumerable<TimeZoneInfo> GetSystemTimeZonesLinux()
-	{
-		// Don't trust TimeZoneInfo.GetSystemTimeZones on Non-Windows
-		// Because it doesn't return any links, or any Etc zones
-
-		foreach (var name in KnownIanaTimeZoneNames)
-		{
-			TimeZoneInfo tzi = null;
-
-			try
-			{
-				tzi = TimeZoneInfo.FindSystemTimeZoneById(name);
-			}
-			catch 
-			{
-			}
-
-			if (tzi != null)
-				yield return tzi;
-		}
-	}
-#endif
 }

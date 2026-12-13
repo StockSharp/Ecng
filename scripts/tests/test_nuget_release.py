@@ -104,7 +104,7 @@ class MetadataTests(unittest.TestCase):
             <iconUrl>https://stocksharp.com/icon.png</iconUrl>
             <repository type="git" url="https://github.com/StockSharp/Ecng" commit="abcdef"/>
             <dependencies>
-              <group targetFramework="net6.0"><dependency id="Ecng.Common" version="[1.0.274, )"/></group>
+              <group targetFramework="net10.0-windows"><dependency id="Ecng.Common" version="[1.0.274, )"/></group>
               <group targetFramework="net10.0"><dependency id="Ecng.Common" version="[1.0.274, )"/></group>
             </dependencies>
           </metadata>

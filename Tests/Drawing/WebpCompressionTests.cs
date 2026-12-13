@@ -28,7 +28,6 @@ public class WebpCompressionTests : BaseTestClass
 		AssertPixels(pixels, ReadPng(encoded.ConvertToPng(), width, height), width);
 	}
 
-#if NET10_0
 	[TestMethod]
 	[TestCategory("Integration")]
 	[DynamicData(nameof(PackingCases))]
@@ -41,7 +40,6 @@ public class WebpCompressionTests : BaseTestClass
 		AssertPixels(pixels, reference.Decode(encoded, out var size), width);
 		AreEqual(new System.Drawing.Size(width, height), size);
 	}
-#endif
 
 	private static byte[] PackingPixels(int width, int height, int colors)
 		=> Rgba(width, height, (x, y) =>

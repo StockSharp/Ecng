@@ -1,6 +1,4 @@
-﻿#if NET10_0_OR_GREATER
-
-namespace Ecng.Tests.Data;
+﻿namespace Ecng.Tests.Data;
 
 using System.ComponentModel;
 using System.Data;
@@ -776,5 +774,3 @@ public class RelationManyListTests : BaseTestClass
 		collected.SequenceEqual([1L, 2L, 3L, 4L, 5L, 6L, 7L]).AssertTrue();
 	}
 }
-
-#endif

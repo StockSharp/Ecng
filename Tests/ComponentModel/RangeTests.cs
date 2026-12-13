@@ -494,7 +494,6 @@ public class RangeTests : BaseTestClass
 
 	#endregion
 
-#if NET7_0_OR_GREATER
 	[TestMethod]
 	public void Basic_Int()
 	{
@@ -524,5 +523,4 @@ public class RangeTests : BaseTestClass
 		r.Contains(1.75m).AssertTrue();
 		r.Contains(2.1m).AssertFalse();
 	}
-#endif
 }

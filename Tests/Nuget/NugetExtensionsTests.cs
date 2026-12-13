@@ -94,14 +94,14 @@ public class NugetExtensionsTests : BaseTestClass
 	public void RemovePlatformVersion_FrameworkWithPlatform_RemovesPlatformVersion()
 	{
 		// Arrange
-		var framework = new NuGetFramework(".NETCoreApp", new Version(6, 0), "windows", new Version(10, 0));
+		var framework = new NuGetFramework(".NETCoreApp", new Version(10, 0), "windows", new Version(10, 0, 19041, 0));
 
 		// Act
 		var result = framework.RemovePlatformVersion();
 
 		// Assert
 		result.Framework.AssertEqual(".NETCoreApp");
-		result.Version.Major.AssertEqual(6);
+		result.Version.Major.AssertEqual(10);
 		result.Version.Minor.AssertEqual(0);
 		result.Platform.AssertEqual("windows");
 		result.PlatformVersion.AssertEqual(new Version(0, 0, 0, 0));
@@ -111,14 +111,14 @@ public class NugetExtensionsTests : BaseTestClass
 	public void RemovePlatformVersion_FrameworkWithoutPlatform_ReturnsSameFramework()
 	{
 		// Arrange
-		var framework = new NuGetFramework(".NETCoreApp", new Version(6, 0));
+		var framework = new NuGetFramework(".NETCoreApp", new Version(10, 0));
 
 		// Act
 		var result = framework.RemovePlatformVersion();
 
 		// Assert
 		result.Framework.AssertEqual(".NETCoreApp");
-		result.Version.Major.AssertEqual(6);
+		result.Version.Major.AssertEqual(10);
 		result.Version.Minor.AssertEqual(0);
 		result.HasPlatform.AssertFalse();
 	}
@@ -545,7 +545,7 @@ public class NugetExtensionsTests : BaseTestClass
 		{
 			[IndexUrl] = Index(Page(IndexUrl + "#page/1.0.0/1.1.0", "1.0.0", "1.1.0",
 				Leaf("1.1.0", "2025-02-03T04:05:06+00:00", "net10.0"),
-				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "net6.0"))),
+				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "netstandard2.0"))),
 		});
 
 		using var http = new HttpClient(handler);
@@ -555,7 +555,7 @@ public class NugetExtensionsTests : BaseTestClass
 		versions.Select(v => v.Identity.Version.ToString()).ToArray().AssertEqual(["1.0.0", "1.1.0"]);
 		versions[0].Published.Value.UtcDateTime.AssertEqual(new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc));
 		versions[1].Published.Value.UtcDateTime.AssertEqual(new DateTime(2025, 2, 3, 4, 5, 6, DateTimeKind.Utc));
-		versions[0].DependencySets.Single().TargetFramework.GetShortFolderName().AssertEqual("net6.0");
+		versions[0].DependencySets.Single().TargetFramework.GetShortFolderName().AssertEqual("netstandard2.0");
 		versions[1].DependencySets.Single().TargetFramework.GetShortFolderName().AssertEqual("net10.0");
 	}
 
@@ -568,7 +568,7 @@ public class NugetExtensionsTests : BaseTestClass
 		{
 			[IndexUrl] = Index(Page(pageUrl, "1.0.0", "1.1.0")),
 			[pageUrl] = Page(pageUrl, "1.0.0", "1.1.0",
-				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "net6.0"),
+				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "netstandard2.0"),
 				Leaf("1.1.0", "2025-02-03T00:00:00+00:00", "net10.0")),
 		});
 
@@ -587,7 +587,7 @@ public class NugetExtensionsTests : BaseTestClass
 		var handler = new FeedHandler(new()
 		{
 			[IndexUrl] = Index(Page(IndexUrl + "#page/1.0.0/1.0.0", "1.0.0", "1.0.0",
-				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "net6.0"))),
+				Leaf("1.0.0", "2025-01-02T00:00:00+00:00", "netstandard2.0"))),
 		}, gzip: true);
 
 		using var http = new HttpClient(handler);

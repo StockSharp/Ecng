@@ -10,7 +10,6 @@ using ImageOrientation = Ecng.Drawing.Codecs.ImageOrientations;
 using MetadataProfileKind = Ecng.Drawing.Codecs.MetadataProfileKinds;
 using System.Runtime.Intrinsics;
 
-#if NET7_0_OR_GREATER
 internal sealed class Vector128Vp8ColorConverter : IVp8ColorConverter
 {
 	public const int Lanes = 4;
@@ -75,5 +74,3 @@ internal sealed class Vector128Vp8ColorConverter : IVp8ColorConverter
 		return Vector128.Narrow(Vector128.Narrow(clamped, Vector128<int>.Zero), Vector128<short>.Zero).AsByte();
 	}
 }
-
-#endif

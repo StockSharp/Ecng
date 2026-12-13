@@ -202,9 +202,7 @@ def latest_published_nuspec(package_id: str) -> ET.Element | None:
 def nuspec_dependencies(nuspec: ET.Element) -> dict[str, set[str]]:
     """Return {id: {version, ...}} from a nuspec.
 
-    A nuspec can contain per-TFM dependency groups, each with its own version
-    of the same dep id (e.g. net6 -> 8.0.3, net10 -> 10.0.6 for
-    Microsoft.Extensions.Logging.Abstractions). Use a set to keep all of them.
+    Keep all version ranges when a dependency occurs in several framework groups.
     """
     out: dict[str, set[str]] = {}
     for dep in nuspec.findall(".//{*}dependency"):

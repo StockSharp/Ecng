@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using Ecng.Data.Sql;
@@ -108,5 +106,3 @@ public class SqlFunctionsTests : BaseTestClass
 		"value".IfNull("none").AssertEqual("value");
 	}
 }
-
-#endif

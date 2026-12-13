@@ -12,7 +12,7 @@ Interop.Windows provides essential Windows platform utilities including:
 
 ## Installation
 
-This library is part of the Ecng framework and targets .NET 6.0+ with Windows-specific features.
+This library is part of the Ecng framework and targets .NET 10 for Windows.
 
 ## Components
 
@@ -308,7 +308,7 @@ public class WindowsService
 
 ## Requirements
 
-- .NET 6.0 or later
+- .NET 10 or later
 - Windows operating system
 - For DDE functionality: Microsoft Excel or compatible DDE server
 - Dependencies:
@@ -321,7 +321,7 @@ public class WindowsService
 ## Platform Support
 
 This library is Windows-specific and requires:
-- Target framework: `net6.0-windows` or `net10.0-windows`
+- Target framework: `net10.0-windows`
 - Windows Forms references for some functionality
 - Windows Registry access for auto-run features
 

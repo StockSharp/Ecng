@@ -35,7 +35,7 @@ Add a reference to the `Ecng.Security` assembly in your project.
 - **Secure Password Storage**: Salted password hashing with the `Secret` class
 - **X.509 Certificate Support**: Simplified cryptography using X.509 certificates
 - **Authorization Helpers**: Built-in authorization modules for login validation
-- **Cross-Platform**: Supports .NET Standard 2.0, .NET 6.0, and .NET 10.0
+- **Cross-Platform**: Supports .NET 10 on Windows, Linux and macOS
 
 ## Quick Start
 

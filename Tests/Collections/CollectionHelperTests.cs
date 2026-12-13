@@ -602,22 +602,6 @@ public class CollectionHelperTests : BaseTestClass
 	}
 
 	[TestMethod]
-	public void Batch_SplitsIntoChunks()
-	{
-		// Arrange
-		var collection = new[] { 1, 2, 3, 4, 5, 6, 7 };
-
-		// Act
-		var batches = collection.Chunk(3).ToArray();
-
-		// Assert
-		batches.Length.AssertEqual(3);
-		batches[0].AssertEqual([1, 2, 3]);
-		batches[1].AssertEqual([4, 5, 6]);
-		batches[2].AssertEqual([7]);
-	}
-
-	[TestMethod]
 	public void WhereNotNull_FiltersNullValues()
 	{
 		// Arrange
@@ -628,20 +612,6 @@ public class CollectionHelperTests : BaseTestClass
 
 		// Assert
 		result.AssertEqual(["a", "b", "c"]);
-	}
-
-	[TestMethod]
-	public void ToSet_CreatesHashSet()
-	{
-		// Arrange
-		var collection = new[] { 1, 2, 2, 3, 3, 3 };
-
-		// Act
-		var set = collection.ToHashSet();
-
-		// Assert
-		set.Count.AssertEqual(3);
-		set.SetEquals([1, 2, 3]).AssertTrue();
 	}
 
 	[TestMethod]
@@ -772,19 +742,6 @@ public class CollectionHelperTests : BaseTestClass
 
 		// Assert
 		value.AssertEqual(0);
-	}
-
-	[TestMethod]
-	public void SkipLast_SkipsLastElements()
-	{
-		// Arrange
-		var collection = new[] { 1, 2, 3, 4, 5 };
-
-		// Act
-		var result = collection.SkipLast(2).ToArray();
-
-		// Assert
-		result.AssertEqual([1, 2, 3]);
 	}
 
 	[TestMethod]

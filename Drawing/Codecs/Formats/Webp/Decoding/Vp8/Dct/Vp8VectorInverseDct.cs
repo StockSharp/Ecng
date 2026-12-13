@@ -12,7 +12,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 
-#if NET7_0_OR_GREATER
 internal static class Vp8VectorInverseDct
 {
 	public static bool CanTransform => Vp8Interleave.IsSupported;
@@ -107,5 +106,3 @@ internal static class Vp8VectorInverseDct
 		MemoryMarshal.Write(row, bytes.AsUInt32().ToScalar());
 	}
 }
-
-#endif

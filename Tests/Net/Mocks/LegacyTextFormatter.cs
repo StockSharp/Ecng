@@ -29,9 +29,7 @@ internal class LegacyTextFormatter : MediaTypeFormatter
 	{
 		using var streamReader = new StreamReader(readStream);
 		var str = await streamReader.ReadToEndAsync(
-#if NET7_0_OR_GREATER
 			cancellationToken
-#endif
 		).NoWait();
 
 		if (type == typeof(string))

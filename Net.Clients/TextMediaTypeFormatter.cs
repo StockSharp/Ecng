@@ -31,9 +31,7 @@ public class TextMediaTypeFormatter : IMediaTypeFormatter
 	public async Task<T> DeserializeAsync<T>(HttpContent content, CancellationToken cancellationToken)
 	{
 		var str = await content.ReadAsStringAsync(
-#if NET5_0_OR_GREATER
 			cancellationToken
-#endif
 		).NoWait();
 
 		if (typeof(T) == typeof(string))

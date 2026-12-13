@@ -489,11 +489,7 @@ public class SecretTests : BaseTestClass
 		// Reload as a public-only certificate: GetRSAPrivateKey() returns null.
 		var publicBytes = fullCert.Export(X509ContentType.Cert);
 
-#if NET8_0_OR_GREATER
 		using var publicOnly = X509CertificateLoader.LoadCertificate(publicBytes);
-#else
-		using var publicOnly = new X509Certificate2(publicBytes);
-#endif
 
 		// Sanity: the reloaded certificate indeed has no private key.
 		(publicOnly.GetRSAPrivateKey() is null).AssertTrue("Reloaded certificate must be public-only.");

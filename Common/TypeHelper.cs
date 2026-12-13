@@ -282,18 +282,7 @@ public static class TypeHelper
 	/// <param name="saltSize">The size of the salt array to create.</param>
 	/// <returns>Returns a byte array representing the salt.</returns>
 	public static byte[] GenerateSalt(int saltSize)
-#if NET5_0_OR_GREATER
 		=> RandomNumberGenerator.GetBytes(saltSize);
-#else
-	{
-		var salt = new byte[saltSize];
-
-		using var saltGen = new RNGCryptoServiceProvider();
-		saltGen.GetBytes(salt);
-
-		return salt;
-	}
-#endif
 
 	/// <summary>
 	/// Creates a scope for the specified value with optional ownership.

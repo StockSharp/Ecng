@@ -12,7 +12,7 @@ Server.Utils is a library designed to simplify the creation and management of ba
 
 ## Installation
 
-This library is part of the Ecng framework and targets .NET Standard 2.0, .NET 6.0, and .NET 10.0.
+This library is part of the Ecng framework and targets .NET 10.
 
 ## Components
 
@@ -385,7 +385,7 @@ Example logManager.json:
 
 ## Requirements
 
-- .NET Standard 2.0, .NET 6.0, or .NET 10.0
+- .NET 10
 - Dependencies:
   - Ecng.Logging
   - Ecng.Serialization

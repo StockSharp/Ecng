@@ -81,7 +81,7 @@ libavif 1.4.2 `avifdec -d 8`; its pixel is RGBA `(253,253,253,255)`, rather than
 the nominal white suggested by the filename. Its SHA-256 is
 `1cbe48a8163ea335f2e70d0c93c4f82c24aca9e6a976b65ba9e3656a2150d3f9`.
 
-The reproduction tests now pass on net6.0 and net10.0. Full-resolution pixel and
+The reproduction tests run on .NET 10. Full-resolution pixel and
 animation caps remain checked; large-image cases specifically exercise thumbnail
 paths rather than lifting the full-resolution limit.
 
@@ -114,14 +114,14 @@ and the separately sourced managed decoder.
 Run the regressions and controls with a filter and timeout:
 
 ```sh
-dotnet test Tests/Tests.csproj --no-build --no-restore -c Release -f net10.0 \
+dotnet test Tests/Tests.csproj --no-build --no-restore -c Release \
   --settings Tests/test.runsettings \
   --filter "FullyQualifiedName~ImageDebtReproductionTests" \
   --blame-hang-timeout 60s --blame-hang-dump-type none \
   -- RunConfiguration.TestSessionTimeout=240000
 ```
 
-These cases also run on net6.0 and are included in the ordinary Drawing filter.
+The ordinary Drawing filter includes these cases.
 `ReadableHeader_DoesNotRemoveTheNeedToHandleMalformedPixelData`
 is a positive control: a readable header still requires error handling when
 actual pixel decoding fails. A Try-size API cannot replace that error handling.
@@ -173,7 +173,7 @@ and a 20-minute session limit.
 
 ```powershell
 $env:ECNG_DRAWING_CORPUS_PATH = "D:\stocksharp\Ecng\_reviewResults\drawing-site-corpus-20261011\sample"
-dotnet test Tests/Tests.csproj --no-build --no-restore -c Release -f net10.0 `
+dotnet test Tests/Tests.csproj --no-build --no-restore -c Release `
   --settings _reviewResults/drawing-site-corpus-20261011/corpus.runsettings `
   --filter "FullyQualifiedName~ImageDebtCorpusTests" `
   --blame-hang-timeout 60s --blame-hang-dump-type none `

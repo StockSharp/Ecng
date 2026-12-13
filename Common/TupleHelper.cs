@@ -270,13 +270,8 @@ public static class TupleHelper
 	/// <exception cref="InvalidOperationException">Thrown when the provided object is not a tuple.</exception>
 	public static IEnumerable<object> ToValues<T>(this T tuple)
 	{
-#if NETSTANDARD2_0
-		if (!tuple.GetType().IsTuple())
-			throw new InvalidOperationException($"Type {typeof(T)} is not tuple.");
-#else
 		if (tuple is not ITuple)
 			throw new InvalidOperationException($"{tuple} is not tuple.");
-#endif
 
 		var type = tuple.GetType();
 

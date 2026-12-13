@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.ComponentModel;
 
 using System.Collections.Generic;
@@ -115,5 +113,3 @@ partial class MvvmConcurrentSample : ViewModelBase
 		await Task.Delay(Timeout.Infinite, token);
 	}
 }
-
-#endif

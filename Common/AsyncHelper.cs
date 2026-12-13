@@ -1,10 +1,7 @@
 namespace Ecng.Common;
 
 using Nito.AsyncEx;
-
-#if NET5_0_OR_GREATER
 using Nito.AsyncEx.Synchronous;
-#endif
 
 /// <summary>
 /// Provides helper methods for asynchronous operations, including cancellation support, task conversion, and exception handling.
@@ -207,10 +204,8 @@ public static partial class AsyncHelper
 		if (handler is null)
 			return default;
 
-#if NET10_0_OR_GREATER
 		if (handler.HasSingleTarget)
 			return invoke(handler, state);
-#endif
 
 		var handlers = handler.GetInvocationList();
 
@@ -558,8 +553,6 @@ public static partial class AsyncHelper
 		return AsyncContext.Run(() => getTask().AsTask());
 	}
 
-#if NET5_0_OR_GREATER
-
 	/// <summary>
 	/// Attempts to complete the TaskCompletionSource using the state of the completed task.
 	/// </summary>
@@ -597,25 +590,6 @@ public static partial class AsyncHelper
 	/// <param name="forceAsync">If true, uses asynchronous continuations.</param>
 	/// <returns>A new TaskCompletionSource with the provided configuration.</returns>
 	public static TaskCompletionSource CreateTaskCompletionSource(bool forceAsync = true) => new(forceAsync ? TaskCreationOptions.RunContinuationsAsynchronously : TaskCreationOptions.None);
-
-#else
-
-	/// <summary>
-	/// Determines whether the task has completed successfully.
-	/// </summary>
-	/// <param name="t">The task to check.</param>
-	/// <returns>True if the task ran to completion; otherwise, false.</returns>
-	public static bool IsCompletedSuccessfully(this Task t) => t.Status == TaskStatus.RanToCompletion;
-
-	/// <summary>
-	/// Determines whether the task has completed successfully.
-	/// </summary>
-	/// <typeparam name="T">The type of the task result.</typeparam>
-	/// <param name="t">The task to check.</param>
-	/// <returns>True if the task ran to completion; otherwise, false.</returns>
-	public static bool IsCompletedSuccessfully<T>(this Task<T> t) => t.Status == TaskStatus.RanToCompletion;
-
-#endif
 
 	// https://stackoverflow.com/a/58234950/8029915
 
@@ -1038,5 +1012,4 @@ public static partial class AsyncHelper
 
 		return (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, _) => { action(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15); return default; };
 	}
-
 }

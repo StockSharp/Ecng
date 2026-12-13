@@ -54,7 +54,6 @@ internal static class Vp8NormalLoopFilter
 	{
 		// alongStep == 1 means the lanes are adjacent bytes (a horizontal edge); otherwise they are a stride
 		// apart (a vertical edge) and need a transpose. Vp8VectorLoopFilter handles both.
-#if NET7_0_OR_GREATER
 		if (alongStep == 1)
 		{
 			if (Vp8VectorLoopFilter.CanFilter(size, origin, acrossStep, plane.Length))
@@ -68,7 +67,6 @@ internal static class Vp8NormalLoopFilter
 			Vp8VectorLoopFilter.FilterStridedEdge(plane, origin, alongStep, size, thresh, interiorLimit, hevThresh, macroblockEdge: true);
 			return;
 		}
-#endif
 
 		int thresh2 = (2 * thresh) + 1;
 		for (int i = 0; i < size; i++)
@@ -90,7 +88,6 @@ internal static class Vp8NormalLoopFilter
 
 	private static void FilterInnerEdge(Span<byte> plane, int origin, int acrossStep, int alongStep, int size, int thresh, int interiorLimit, int hevThresh)
 	{
-#if NET7_0_OR_GREATER
 		if (alongStep == 1)
 		{
 			if (Vp8VectorLoopFilter.CanFilter(size, origin, acrossStep, plane.Length))
@@ -104,7 +101,6 @@ internal static class Vp8NormalLoopFilter
 			Vp8VectorLoopFilter.FilterStridedEdge(plane, origin, alongStep, size, thresh, interiorLimit, hevThresh, macroblockEdge: false);
 			return;
 		}
-#endif
 
 		int thresh2 = (2 * thresh) + 1;
 		for (int i = 0; i < size; i++)

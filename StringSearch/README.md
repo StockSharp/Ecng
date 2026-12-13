@@ -526,11 +526,9 @@ var substringResults = codeIndex.SearchBySubstring("user");
 
 5. **Thread Safety**: Only `ConcurrentTrie` is thread-safe. Other implementations require external synchronization for concurrent access.
 
-## Target Frameworks
+## Target Framework
 
-- .NET Standard 2.0
-- .NET 6.0
-- .NET 10.0
+- .NET 10
 
 ## License
 

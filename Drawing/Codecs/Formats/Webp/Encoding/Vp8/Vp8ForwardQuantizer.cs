@@ -11,17 +11,14 @@ internal static class Vp8ForwardQuantizer
 {
 	public static int Quantize(ReadOnlySpan<short> coefficients, int dcQuant, int acQuant, Span<short> quantized)
 	{
-#if NET7_0_OR_GREATER
 		if (Vector128.IsHardwareAccelerated)
 		{
 			return QuantizeVector(coefficients, dcQuant, acQuant, quantized);
 		}
-#endif
 
 		return QuantizeScalar(coefficients, dcQuant, acQuant, quantized);
 	}
 
-#if NET7_0_OR_GREATER
 	internal static int QuantizeVector(ReadOnlySpan<short> coefficients, int dcQuant, int acQuant, Span<short> quantized)
 	{
 		ref short src = ref MemoryMarshal.GetReference(coefficients.Slice(0, 16));
@@ -61,7 +58,6 @@ internal static class Vp8ForwardQuantizer
 		return (level ^ sign) - sign;
 	}
 
-#endif
 	internal static int QuantizeScalar(ReadOnlySpan<short> coefficients, int dcQuant, int acQuant, Span<short> quantized)
 	{
 		int last = 0;
@@ -83,18 +79,15 @@ internal static class Vp8ForwardQuantizer
 
 	public static void Dequantize(ReadOnlySpan<short> quantized, int dcQuant, int acQuant, Span<short> output)
 	{
-#if NET7_0_OR_GREATER
 		if (Vector128.IsHardwareAccelerated)
 		{
 			DequantizeVector(quantized, dcQuant, acQuant, output);
 			return;
 		}
-#endif
 
 		DequantizeScalar(quantized, dcQuant, acQuant, output);
 	}
 
-#if NET7_0_OR_GREATER
 	internal static void DequantizeVector(ReadOnlySpan<short> quantized, int dcQuant, int acQuant, Span<short> output)
 	{
 		ref short src = ref MemoryMarshal.GetReference(quantized.Slice(0, 16));
@@ -132,7 +125,6 @@ internal static class Vp8ForwardQuantizer
 		return Vector128.Create(indices);
 	}
 
-#endif
 	internal static void DequantizeScalar(ReadOnlySpan<short> quantized, int dcQuant, int acQuant, Span<short> output)
 	{
 		output.Clear();

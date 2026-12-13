@@ -173,21 +173,7 @@ public static class CompressionHelper
 		await using var ownedInput = leaveOpen ? null : input;
 		cancellationToken.ThrowIfCancellationRequested();
 
-#if NET10_0_OR_GREATER
 		await using var archive = await ZipArchive.CreateAsync(input, ZipArchiveMode.Read, leaveOpen: true, entryNameEncoding: null, cancellationToken);
-#else
-		await using var buffer = input.CanSeek ? null : new MemoryStream();
-		var source = input;
-
-		if (buffer is not null)
-		{
-			await input.CopyToAsync(buffer, cancellationToken);
-			buffer.Position = 0;
-			source = buffer;
-		}
-
-		using var archive = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
-#endif
 
 		foreach (var entry in archive.Entries)
 		{
@@ -196,11 +182,7 @@ public static class CompressionHelper
 			if (filter is not null && !filter(entry.Name))
 				continue;
 
-#if NET10_0_OR_GREATER
 			await using var body = await entry.OpenAsync(cancellationToken);
-#else
-			await using var body = entry.Open();
-#endif
 			yield return (entry.FullName, body);
 		}
 	}
@@ -219,7 +201,6 @@ public static class CompressionHelper
 	public static string UnGZip(this byte[] input)
 		=> input.UnGZip(0, input.Length);
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Decompresses a GZip-compressed span of bytes into a UTF-8 encoded string.
 	/// </summary>
@@ -228,7 +209,6 @@ public static class CompressionHelper
 	[Obsolete("Blocking sync-over-async wrapper. Use UncompressAsync instead.")]
 	public static string UnGZip(this ReadOnlySpan<byte> input)
 		=> input.ToArray().UnGZip(0, input.Length);
-#endif
 
 	/// <summary>
 	/// Decompresses a GZip-compressed portion of a byte array into a UTF-8 encoded string.
@@ -241,7 +221,6 @@ public static class CompressionHelper
 	public static string UnGZip(this byte[] input, int index, int count)
 		=> input.Uncompress<GZipStream>(index, count).UTF8();
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Decompresses a GZip-compressed span of bytes into the provided destination span.
 	/// </summary>
@@ -256,7 +235,6 @@ public static class CompressionHelper
 		tempDest.AsSpan(0, written).CopyTo(destination);
 		return written;
 	}
-#endif
 
 	/// <summary>
 	/// Decompresses a portion of a GZip-compressed byte array into the provided destination buffer.
@@ -284,7 +262,6 @@ public static class CompressionHelper
 	public static string UnDeflate(this byte[] input)
 		=> input.UnDeflate(0, input.Length);
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Decompresses a Deflate-compressed span of bytes into a UTF-8 encoded string.
 	/// </summary>
@@ -293,7 +270,6 @@ public static class CompressionHelper
 	[Obsolete("Blocking sync-over-async wrapper. Use UncompressAsync instead.")]
 	public static string UnDeflate(this ReadOnlySpan<byte> input)
 		=> input.ToArray().UnDeflate(0, input.Length);
-#endif
 
 	/// <summary>
 	/// Decompresses a portion of a Deflate-compressed byte array into a UTF-8 encoded string.
@@ -306,7 +282,6 @@ public static class CompressionHelper
 	public static string UnDeflate(this byte[] input, int index, int count)
 		=> input.DeflateFrom(index, count).UTF8();
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Decompresses a Deflate-compressed span of bytes into the provided destination span.
 	/// </summary>
@@ -321,7 +296,6 @@ public static class CompressionHelper
 		tempDest.AsSpan(0, written).CopyTo(destination);
 		return written;
 	}
-#endif
 
 	/// <summary>
 	/// Decompresses a portion of a Deflate-compressed byte array into the provided destination buffer.
@@ -349,7 +323,6 @@ public static class CompressionHelper
 	public static byte[] DeflateTo(this byte[] input)
 		=> input.Compress<DeflateStream>();
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Decompresses a span of bytes using the Deflate algorithm.
 	/// </summary>
@@ -359,7 +332,6 @@ public static class CompressionHelper
 	[Obsolete("Blocking sync-over-async wrapper. Use UncompressAsync instead.")]
 	public static byte[] DeflateFrom(this ReadOnlySpan<byte> input, int bufferSize = DefaultBufferSize)
 		=> input.ToArray().DeflateFrom(0, input.Length, bufferSize);
-#endif
 
 	/// <summary>
 	/// Decompresses a portion of a byte array using the Deflate algorithm.
@@ -462,7 +434,6 @@ public static class CompressionHelper
 		where TCompressStream : Stream
 		=> AsyncContext.Run(() => input.UncompressAsync<TCompressStream>(index, count, bufferSize));
 
-#if !NETSTANDARD2_0
 	/// <summary>
 	/// Asynchronously compresses a read-only memory of bytes using the specified compression stream.
 	/// </summary>
@@ -475,7 +446,6 @@ public static class CompressionHelper
 	public static Task<byte[]> CompressAsync<TCompressStream>(this ReadOnlyMemory<byte> input, CompressionLevel level = CompressionLevel.Optimal, int bufferSize = DefaultBufferSize, CancellationToken cancellationToken = default)
 		where TCompressStream : Stream
 		=> input.ToArray().CompressAsync<TCompressStream>(0, input.Length, level, bufferSize, cancellationToken);
-#endif
 
 	/// <summary>
 	/// Asynchronously compresses a portion of a byte array using the specified compression stream.

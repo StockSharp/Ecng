@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Data.Common;
@@ -356,5 +354,3 @@ public class SchemaMigratorColumnTests : BaseTestClass
 			.AssertEqual("2026-01-01 00:00");
 	}
 }
-
-#endif

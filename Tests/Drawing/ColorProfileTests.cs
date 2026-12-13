@@ -495,7 +495,6 @@ public class ColorProfileTests : BaseTestClass
 		ReadWebpProfile(_rgbJpeg.ResizeImage(16, 16, ImageFormats.Webp)).AssertNull();
 	}
 
-#if NET10_0
 	[TestMethod]
 	[TestCategory("Integration")]
 	[DataRow(WebpCompressionModes.Lossless, false)]
@@ -538,7 +537,6 @@ public class ColorProfileTests : BaseTestClass
 		// container has the profile there. The frames it decodes are those of the animation without a profile.
 		reference.DecodeFrames(webp).AssertEqual(reference.DecodeFrames(plain.ResizeImage(8, 8, ImageFormats.Webp, options)));
 	}
-#endif
 
 	// A profile as far as a reader looks into one: a header with the length of the profile, the color space of
 	// the samples it is for and the one it connects them to, its signature and its rendering intent.

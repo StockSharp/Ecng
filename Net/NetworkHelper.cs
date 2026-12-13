@@ -195,13 +195,7 @@ public static class NetworkHelper
 		if (!File.Exists(path))
 			throw new FileNotFoundException($"Certificate file not found: {path}", path);
 
-#if NET8_0_OR_GREATER
 		return X509CertificateLoader.LoadPkcs12FromFile(path, password);
-#else
-		return password.IsEmpty()
-			? new X509Certificate2(path)
-			: new X509Certificate2(path, password);
-#endif
 	}
 
 	/// <summary>
@@ -274,11 +268,7 @@ public static class NetworkHelper
 			throw new ArgumentNullException(nameof(address));
 
 		return client.ConnectAsync(address.GetHost(), address.GetPort()
-#if NET5_0_OR_GREATER
 		, cancellationToken);
-#else
-		).AsValueTask();
-#endif
 	}
 
 	/// <summary>
@@ -704,10 +694,8 @@ public static class NetworkHelper
 	{
 		ex.CheckOnNull(nameof(ex));
 
-#if NET5_0_OR_GREATER
 		if (ex.StatusCode is not null)
 			return ex.StatusCode.Value;
-#endif
 
 		var msg = ex.Message;
 
@@ -746,11 +734,7 @@ public static class NetworkHelper
 	/// <returns>An instance of HttpRequestException.</returns>
 	public static HttpRequestException CreateHttpRequestException(this HttpStatusCode code, string message)
 	{
-#if NET5_0_OR_GREATER
 		return new(message, null, code);
-#else
-		return new($"{(int)code} ({code}): {message}");
-#endif
 	}
 
 	/// <summary>

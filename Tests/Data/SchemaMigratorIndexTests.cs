@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Data.Common;
@@ -280,5 +278,3 @@ public class SchemaMigratorIndexTests : BaseTestClass
 			$"[{string.Join(", ", diffs2.Where(d => d.Kind == SchemaDiffKind.MissingIndex).Select(d => $"{d.TableName}.{d.ColumnName}"))}]");
 	}
 }
-
-#endif

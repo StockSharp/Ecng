@@ -1,6 +1,5 @@
 namespace Ecng.Tests.Drawing;
 
-#if NET10_0
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
@@ -181,4 +180,3 @@ public class ImageDebtCorpusTests : BaseTestClass
 		Record(path, ImageFormats.Gif, operation, bounds, data.Length, current.Length, elapsed, "ExplicitAnimationBudget", 0, 0);
 	}
 }
-#endif

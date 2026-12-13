@@ -41,11 +41,7 @@ internal static class Vp8ForwardColorConverter
 
 	public static void ConvertPlanes(ReadOnlySpan<byte> rgb, int width, int height, Span<byte> yPlane, int yStride, Span<byte> uPlane, Span<byte> vPlane, int chromaStride)
 	{
-#if NET7_0_OR_GREATER
 		int vectorWidth = Vector128.IsHardwareAccelerated ? (width / Block) * Block : 0;
-#else
-		int vectorWidth = 0;
-#endif
 
 		for (int y = 0; y < height; y++)
 		{
@@ -54,9 +50,7 @@ internal static class Vp8ForwardColorConverter
 			int xStart = 0;
 			if (vectorWidth > 0)
 			{
-#if NET7_0_OR_GREATER
 				ConvertLumaRow(rgb, rowBase, yPlane, yRowBase, vectorWidth);
-#endif
 				xStart = vectorWidth;
 			}
 
@@ -78,9 +72,7 @@ internal static class Vp8ForwardColorConverter
 			int cxStart = 0;
 			if (vectorWidth > 0 && y0 + 1 < height)
 			{
-#if NET7_0_OR_GREATER
 				ConvertChromaRowPair(rgb, y0 * width * 3, (y0 + 1) * width * 3, uPlane, vPlane, uvRowBase, vectorWidth);
-#endif
 				cxStart = vectorWidth / 2;
 			}
 
@@ -106,7 +98,6 @@ internal static class Vp8ForwardColorConverter
 
 	private const int Block = 16;
 
-#if NET7_0_OR_GREATER
 	private static readonly Vector128<byte>[][] Deinterleave3 = BuildDeinterleaveTable();
 
 	private static Vector128<byte>[][] BuildDeinterleaveTable()
@@ -227,5 +218,4 @@ internal static class Vp8ForwardColorConverter
 		var sum = (Quad(rs, upper) * Vector128.Create(kr)) + (Quad(gs, upper) * Vector128.Create(kg)) + (Quad(bs, upper) * Vector128.Create(kb));
 		return ClipToByteRange(Vector128.ShiftRightArithmetic(sum + Vector128.Create(UvRounding + (128 << (Fix + 2))), Fix + 2));
 	}
-#endif
 }

@@ -2,7 +2,7 @@ namespace Ecng.Drawing.Codecs.Jpeg;
 
 // Copyright (c) Six Labors and contributors.
 // Licensed under the Apache License, Version 2.0.
-// Adapted for Ecng: internal namespace and accessibility, compatible with .NET 6.
+// Adapted for Ecng: internal namespace and accessibility.
 
 
 // This code is copied from https://github.com/SixLabors/ImageSharp/blob/v1.0.0-beta7/src/ImageSharp/Formats/Jpeg/Components/FastFloatingPointDCT.cs

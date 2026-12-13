@@ -110,9 +110,7 @@ public class FSharpCompiler : ICompiler
 			enableBackgroundItemKeyStoreAndSemanticClassification: null,
 			enablePartialTypeChecking: null,
 			parallelReferenceResolution: null,
-#if NET10_0_OR_GREATER
 			shareImportedAssemblies: null,
-#endif
 			captureIdentifiersWhenParsing: null,
 			documentSource: null,
 			transparentCompilerCacheSizes: null,

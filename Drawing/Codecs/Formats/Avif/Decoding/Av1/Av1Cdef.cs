@@ -330,7 +330,6 @@ internal static class Av1Cdef
 		// cross-hardware precision risk a floating-point kernel would. Falls through to the scalar loop
 		// below (unchanged) when the block is edge-adjacent or the current hardware lacks the relevant
 		// vector width.
-#if NET7_0_OR_GREATER
 		if (interior && w == 8 && Vector256.IsHardwareAccelerated)
 		{
 			for (int i = 0; i < h; i++)
@@ -340,11 +339,9 @@ internal static class Av1Cdef
 
 			return;
 		}
-#endif
 
 		// 8-wide blocks without Vector256 (Arm64 NEON is 128-bit only) run as two independent 4-lane halves:
 		// each column's result depends only on currPlane, which is read-only here, so the halves don't interact.
-#if NET7_0_OR_GREATER
 		if (interior && (w == 4 || w == 8) && Vector128.IsHardwareAccelerated)
 		{
 			for (int i = 0; i < h; i++)
@@ -357,7 +354,6 @@ internal static class Av1Cdef
 
 			return;
 		}
-#endif
 
 		for (int i = 0; i < h; i++)
 		{
@@ -420,7 +416,6 @@ internal static class Av1Cdef
 		}
 	}
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-#if NET7_0_OR_GREATER
 	private static void CdefFilterRow256(
 		int[] currPlane, int[] cdefPlane, int stride, int x0, int y,
 		int priTap0, int priTap1, int secTap0, int secTap1, int priStr, int secStr, int priDampingAdj, int secDampingAdj,
@@ -520,7 +515,6 @@ internal static class Av1Cdef
 		min = Vector128.Min(min, p);
 	}
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-#endif
 	private static void Accum(int[] plane, int stride, int y, int x, int dy, int dx, int tap, int strength, int dampingAdj, int center, ref long sum, ref int max, ref int min)
 	{
 		int p = plane[((y + dy) * stride) + x + dx];

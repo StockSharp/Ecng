@@ -15,7 +15,7 @@ Ecng.Configuration wraps and extends the .NET `System.Configuration` framework, 
 ## Installation
 
 This library requires:
-- .NET Standard 2.0+ or .NET 6.0+
+- .NET 10
 - `System.Configuration.ConfigurationManager` package
 
 ```xml

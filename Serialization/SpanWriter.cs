@@ -158,13 +158,7 @@ public ref struct SpanWriter
 
 		var slice = _span.Slice(_position);
 
-#if NET5_0_OR_GREATER
 		_position += encoding.GetBytes(value, slice);
-#else
-		var buffer = encoding.GetBytes(value);
-		buffer.CopyTo(slice);
-		_position += buffer.Length;
-#endif
 	}
 
 	/// <summary>
@@ -173,13 +167,11 @@ public ref struct SpanWriter
 	/// <param name="value">The character value to write.</param>
 	public void WriteChar(char value) => _span.WriteChar(value, ref _position);
 
-#if NET5_0_OR_GREATER
 	/// <summary>
 	/// Writes a Half value to the span at the current position and advances the position.
 	/// </summary>
 	/// <param name="value">The Half value to write.</param>
 	public void WriteHalf(Half value) => _span.WriteHalf(value, _isBigEndian, ref _position);
-#endif
 
 	/// <summary>
 	/// Writes a single-precision floating-point value to the span at the current position and advances the position.

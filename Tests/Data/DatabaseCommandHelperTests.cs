@@ -1,5 +1,3 @@
-#if NET10_0_OR_GREATER
-
 namespace Ecng.Tests.Data;
 
 using System.Data;
@@ -67,5 +65,3 @@ public class DatabaseCommandHelperTests : BaseTestClass
 		typeof(TimeOnly?).ToDbType().AssertEqual(DbType.Time);
 	}
 }
-
-#endif

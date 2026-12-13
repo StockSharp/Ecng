@@ -838,8 +838,6 @@ for (int i = 0; i < 1000; i++)
 
 ## Platform Support
 
-- **.NET Standard 2.0**: Compatible with .NET Framework 4.6.1+ and .NET Core 2.0+
-- **.NET 6.0**: Full support
 - **.NET 10.0**: Full support with latest features
 - **Operating Systems**: Windows, Linux, macOS
 

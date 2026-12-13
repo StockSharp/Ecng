@@ -20,9 +20,5 @@ internal static class Vp8ColorConverterSelector
 	public static IVp8ColorConverter Instance { get; } = Select();
 
 	private static IVp8ColorConverter Select() =>
-#if NET7_0_OR_GREATER
 		Vector128.IsHardwareAccelerated ? new Vector128Vp8ColorConverter() : new Vp8ScalarColorConverter();
-#else
-		new Vp8ScalarColorConverter();
-#endif
 }
