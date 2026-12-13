@@ -31,7 +31,7 @@ def sample(version, refs=(), metadata=None):
 class GraphTests(unittest.TestCase):
     def setUp(self):
         def p(name, *refs):
-            return release.Project(name, name, frozenset(refs), "")
+            return release.Project(name, name, frozenset(refs))
         self.graph = {
             "Common": p("Common"),
             "Collections": p("Collections", "Common"),
@@ -86,11 +86,47 @@ class GraphTests(unittest.TestCase):
 
     def test_cycles_rejected(self):
         graph = {
-            "A": release.Project("A", "A", frozenset({"B"}), ""),
-            "B": release.Project("B", "B", frozenset({"A"}), ""),
+            "A": release.Project("A", "A", frozenset({"B"})),
+            "B": release.Project("B", "B", frozenset({"A"})),
         }
         with self.assertRaisesRegex(ValueError, "Cycle"):
             release.ordered(set(graph), graph)
+
+
+class VersionTests(unittest.TestCase):
+    def test_only_projects_using_the_changed_framework_override_are_released(self):
+        versions = """<Project><PropertyGroup>
+          <CompilerVer>5.*</CompilerVer>
+          <CompilerVer Condition="'$(TargetFramework)' == 'netstandard2.0'">5.0.*</CompilerVer>
+        </PropertyGroup></Project>"""
+        previous = versions.replace("5.0.*", "4.12.0")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(release, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            (root / "common_versions.props").write_text(versions, encoding="utf-8")
+            (root / "common.props").write_text("""<Project>
+              <Import Project="common_versions.props" />
+              <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Generator'))">
+                <PackageReference Include="Compiler" Version="$(CompilerVer)" PrivateAssets="all" />
+              </ItemGroup>
+            </Project>""", encoding="utf-8")
+            paths = []
+            for name, tfm in [("A.Generator", "netstandard2.0"), ("Unrelated", "netstandard2.0"),
+                              ("Runtime", "net10.0"), ("Analyzer", "netstandard2.0")]:
+                path = root / name / (name + ".csproj")
+                path.parent.mkdir()
+                direct = ('<ItemGroup><PackageReference Include="Compiler" Version="$(CompilerVer)" /></ItemGroup>'
+                          if name in ("Runtime", "Analyzer") else "")
+                path.write_text(f"""<Project Sdk="Microsoft.NET.Sdk">
+                  <Import Project="../common.props" />
+                  <PropertyGroup><TargetFrameworks>{tfm}</TargetFrameworks></PropertyGroup>
+                  {direct}
+                </Project>""", encoding="utf-8")
+                paths.append(f'<Project Path="{path.relative_to(root).as_posix()}" />')
+            (root / "Ecng.slnx").write_text("<Solution>" + "".join(paths) + "</Solution>", encoding="utf-8")
+            with patch.object(release, "run", return_value=previous):
+                changed = {p.name for p in release.projects(root).values()
+                           if release.changed_version_properties("published", p)}
+            self.assertEqual(changed, {"A.Generator", "Analyzer"})
 
 
 class MetadataTests(unittest.TestCase):

@@ -11,14 +11,17 @@ import heapq
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -124,7 +127,6 @@ class Project:
     name: str
     folder: str
     refs: frozenset[str]
-    text: str
 
     @property
     def package(self) -> str:
@@ -146,7 +148,7 @@ def projects(root: Path = ROOT) -> dict[str, Project]:
                 continue
             ref = Path(node.get("Include").replace("\\", "/")).stem
             refs.add(ref)
-        found[folder] = Project(folder, folder, frozenset(refs), content)
+        found[folder] = Project(folder, folder, frozenset(refs))
 
     for project in found.values():
         missing = project.refs - found.keys()
@@ -192,19 +194,35 @@ def changed_paths(commit: str, folder: str) -> bool:
     return bool(run("git", "diff", "--name-only", commit, "HEAD", "--", folder, *GLOBAL_FILES))
 
 
+@cache
+def package_dependencies(root: Path, versions: str) -> dict:
+    """Evaluate inherited and conditional references once per distinct versions file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for path in (root / "Ecng.slnx", root / "common.props", *root.glob("*/*.csproj")):
+            target = work / path.relative_to(root)
+            target.parent.mkdir(exist_ok=True)
+            shutil.copyfile(path, target)
+        (work / "common_versions.props").write_text(versions, encoding="utf-8")
+        graph = work / "graph.json"
+        subprocess.run(["dotnet", "msbuild", "Ecng.slnx", "-nologo", "-verbosity:quiet",
+                        "-target:GenerateRestoreGraphFile", "-property:Configuration=Release",
+                        f"-property:RestoreGraphOutputPath={graph}"], cwd=work, check=True, timeout=120)
+        projects = json.loads(graph.read_bytes())["projects"]
+        return {Path(path).stem: {tfm: data.get("dependencies", {})
+                                  for tfm, data in project["frameworks"].items()}
+                for path, project in projects.items()}
+
+
 def changed_version_properties(commit: str, project: Project) -> bool:
     try:
-        previous = run("git", "show", commit + ":common_versions.props")
+        previous = run("git", "show", commit + ":common_versions.props").lstrip("\ufeff")
     except subprocess.CalledProcessError:
         return True
-    current = (ROOT / "common_versions.props").read_text(encoding="utf-8-sig")
-    rx = re.compile(r"<([A-Za-z_]\w*)>([^<]+)</\1>")
-    prev = dict(rx.findall(previous))
-    now = dict(rx.findall(current))
-    for prop in set(prev) | set(now):
-        if prev.get(prop) != now.get(prop) and f"$({prop})" in project.text:
-            return True
-    return False
+    current = (ROOT / "common_versions.props").read_text(encoding="utf-8-sig").strip()
+    if previous == current:
+        return False
+    return package_dependencies(ROOT, previous)[project.name] != package_dependencies(ROOT, current)[project.name]
 
 
 def has_newer_internal_dep(snapshot: dict | None, refs: frozenset[str], published: dict[str, dict | None]) -> bool:
