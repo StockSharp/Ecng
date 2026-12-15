@@ -406,13 +406,71 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 		if (resultSelector.Parameters.Count > 1)
 			Context.Aliases[resultSelector.Parameters[1]] = resultSelector.Parameters[1].Name;
 
-		if (resultSelector.Body is MemberInitExpression)
+		VisitJoinProjection(resultSelector, resultSelector.Parameters[1].Name);
+		return retVal;
+	}
+
+	private void VisitJoinProjection(LambdaExpression selector, string innerAlias)
+	{
+		if (selector.Body == selector.Parameters[1])
+			Context.SelectAlias = innerAlias;
+		else if (selector.Body is MemberInitExpression)
+			Visit(selector.Body);
+		else if (selector.Body is NewExpression projection && !projection.Arguments.All(a => a is ParameterExpression))
 		{
-			// final projection folded into SelectMany result selector
-			Visit(resultSelector.Body);
+			// A projection of bare parameters carries the join inputs to a later selector.
+			var isSelect = Context.IsSelect;
+			Context.IsSelect = true;
+			try
+			{
+				Visit(projection);
+			}
+			finally
+			{
+				Context.IsSelect = isSelect;
+			}
+		}
+	}
+
+	private void RenderJoinSource(Expression source, Schema schema, string alias)
+	{
+		if (source is not MethodCallExpression call)
+		{
+			Curr.Table(schema.Name, alias);
+			return;
 		}
 
-		return retVal;
+		var attr = call.Method.GetAttribute<SqlExternalAttribute>();
+		if (attr is not null)
+			this.RenderFuncCall(Curr, call, attr);
+		else if (call.Method.DeclaringType == typeof(Queryable) && call.Method.Name == nameof(Queryable.Where))
+		{
+			// Keep the inner predicates in their own scope, including for a left join.
+			var inner = new ExpressionQueryTranslator(schema)
+			{
+				Context = new()
+				{
+					TableAlias = Extensions.DefaultAlias,
+					ParamCountOffset = Context.ParamCountOffset + Context.Parameters.Count,
+				},
+			};
+			inner.Visit(call);
+
+			Curr.OpenBracket();
+			inner.Context.Build(schema).CopyTo(Curr);
+			Curr.CloseBracket();
+			Context.AddParamsFromSubquery(inner.Context.Parameters, false);
+		}
+		else if (call.Method.TryGetVisitor(out var visitor))
+		{
+			Curr.OpenBracket();
+			visitor.Visit(this, call);
+			Curr.CloseBracket();
+		}
+		else
+			throw new NotSupportedException(call.Method.To<string>());
+
+		Curr.As().Column(alias);
 	}
 
 	private Expression VisitJoinCall(MethodCallExpression m)
@@ -446,62 +504,14 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 			if (origAlias != alias2)
 				Context.CurrJoinAlias = (origAlias, alias2);
 
-			if (m.Arguments[1] is MethodCallExpression mce)
-			{
-				var attr = mce.Method.GetAttribute<SqlExternalAttribute>();
-
-				if (attr is not null)
-					this.RenderFuncCall(Curr, mce, attr);
-				else
-				{
-					if (mce.Method.TryGetVisitor(out var visitor))
-					{
-						Curr.OpenBracket();
-						visitor.Visit(this, mce);
-						Curr.CloseBracket();
-					}
-					else
-						throw new NotSupportedException(mce.Method.To<string>());
-				}
-
-				Curr.As().Column(alias2);
-			}
-			else
-			{
-				Curr.Table(meta2.Name, alias2);
-			}
+			RenderJoinSource(m.Arguments[1], meta2, alias2);
 
 			Curr.On().Column(alias2, col2).Equal().Column(GetAlias(alias1), col1).NewLine();
 
 			Context.JoinParts.Add((alias2, joinPart));
 
 			var resultSelector = m.Arguments[4].GetOperand();
-			if (resultSelector.Body is ParameterExpression resultParam &&
-				resultParam == resultSelector.Parameters[1])
-			{
-				// select inner entity → SELECT [alias2].*
-				Context.SelectAlias = alias2;
-			}
-			else if (resultSelector.Body is MemberInitExpression)
-			{
-				// final projection folded into Join result selector
-				// (e.g., select new VError { Text = ec.Value, ... })
-				Visit(resultSelector.Body);
-			}
-			else if (resultSelector.Body is NewExpression newExp &&
-				!newExp.Arguments.All(a => a is ParameterExpression))
-			{
-				// Anonymous projection from both join sides (e.g.
-				// `(t, p) => new { t.Title, p.Name }`). When every
-				// argument is a bare ParameterExpression the new-expr
-				// is a transparent identifier produced by the C#
-				// compiler for chained joins — that case is handled
-				// by the downstream Select/Join, so leave it alone.
-				var isSelect = Context.IsSelect;
-				Context.IsSelect = true;
-				Visit(resultSelector.Body);
-				Context.IsSelect = isSelect;
-			}
+			VisitJoinProjection(resultSelector, alias2);
 
 			// Record member→alias mapping so a downstream Where/Select like
 			// `p.Detail.X` (where `p` is the projected anonymous type) can
@@ -562,20 +572,7 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 
 		alias2 = Context.LeftJoinAlias.IsEmpty(alias2);
 
-		if (m.Arguments[1] is MethodCallExpression mce)
-		{
-			var attr = mce.Method.GetAttribute<SqlExternalAttribute>();
-
-			if (attr is null)
-				throw new NotSupportedException();
-
-			this.RenderFuncCall(Curr, mce, attr);
-			Curr.As().Column(alias2);
-		}
-		else
-		{
-			Curr.Table(meta2.Name, alias2);
-		}
+		RenderJoinSource(m.Arguments[1], meta2, alias2);
 
 		Curr.On();
 

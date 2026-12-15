@@ -48,6 +48,92 @@ public class JoinTranslationTests : BaseTestClass
 	}
 
 	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task FilteredJoinReturnsExpectedRows(bool leftJoin)
+	{
+		var threshold = 5;
+		var name = "Ada";
+		var tasks = CreateQueryable<TestTask>().Where(task => task.Priority > threshold);
+		var persons = CreateQueryable<TestPerson>().Where(person => person.Name == name);
+		var query = leftJoin
+			? from t in tasks
+			  join person in persons on t.Person.Id equals person.Id into matches
+			  from p in matches.DefaultIfEmpty()
+			  select new { t.Title, p.Name }
+			: from t in tasks
+			  join p in persons on t.Person.Id equals p.Id
+			  select new { t.Title, p.Name };
+
+		using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+		await connection.OpenAsync(CancellationToken);
+		using var command = connection.CreateCommand();
+		command.CommandText = """
+			CREATE TABLE Ecng_TestTask (Id INTEGER PRIMARY KEY, Title TEXT, Priority INTEGER, IsDone INTEGER, Person INTEGER);
+			CREATE TABLE Ecng_TestPerson (Id INTEGER PRIMARY KEY, Name TEXT);
+			INSERT INTO Ecng_TestPerson VALUES (1, 'Ada'), (2, 'Bob');
+			INSERT INTO Ecng_TestTask VALUES (1, 'match', 9, 0, 1), (2, 'other', 8, 0, 2), (3, 'low', 1, 0, 1);
+			""";
+		await command.ExecuteNonQueryAsync(CancellationToken);
+
+		var translator = new ExpressionQueryTranslator(SchemaRegistry.Get(typeof(TestTask)));
+		command.CommandText = translator.GenerateSql(query.Expression).Render(SQLiteDialect.Instance);
+		foreach (var (key, parameter) in translator.Parameters)
+			command.Parameters.AddWithValue("@" + key, parameter.Item2);
+
+		using var reader = await command.ExecuteReaderAsync(CancellationToken);
+		reader.FieldCount.AssertEqual(2, command.CommandText);
+		var rows = new Dictionary<string, string>();
+		while (await reader.ReadAsync(CancellationToken))
+			rows.Add(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1));
+
+		rows.Count.AssertEqual(leftJoin ? 2 : 1, command.CommandText);
+		rows["match"].AssertEqual("Ada");
+		if (leftJoin)
+			rows["other"].AssertNull();
+	}
+
+	[TestMethod]
+	public void LeftJoin_FilteredInnerSourceKeepsFilterInsideJoin()
+	{
+		var tasks = CreateQueryable<TestTask>();
+		var persons = CreateQueryable<TestPerson>().Where(person => person.Name == "Ada");
+		var query = from t in tasks
+					join person in persons on t.Person.Id equals person.Id into groupPersons
+					from p in groupPersons.DefaultIfEmpty()
+					select new { t.Title, p.Name };
+
+		var sql = Translate<TestTask>(query);
+		var join = sql.IndexOf("left join", StringComparison.OrdinalIgnoreCase);
+		var where = sql.IndexOf("where", StringComparison.OrdinalIgnoreCase);
+		var on = sql.LastIndexOf(" on ", StringComparison.OrdinalIgnoreCase);
+		(join >= 0 && where > join && on > where).AssertTrue(sql);
+	}
+
+	[TestMethod]
+	public void Join_FilteredInnerSourcePreservesBothPredicates()
+	{
+		var name = "Ada";
+		var threshold = 5;
+		var tasks = CreateQueryable<TestTask>().Where(task => task.Priority > threshold);
+		var persons = CreateQueryable<TestPerson>().Where(person => person.Name == name);
+		var query = from t in tasks
+					join p in persons on t.Person.Id equals p.Id
+					select new { t.Title, p.Name };
+
+		var translator = new ExpressionQueryTranslator(SchemaRegistry.Get(typeof(TestTask)));
+		var sql = translator.GenerateSql(query.Expression).Render(SqlServerDialect.Instance);
+		sql.ContainsIgnoreCase("inner join").AssertTrue(sql);
+		sql.ContainsIgnoreCase("[Name] =").AssertTrue(sql);
+		sql.ContainsIgnoreCase("[Priority] >").AssertTrue(sql);
+		translator.Parameters.Count.AssertEqual(2, sql);
+		translator.Parameters.Values.Any(p => Equals(p.Item2, name)).AssertTrue(sql);
+		translator.Parameters.Values.Any(p => Equals(p.Item2, threshold)).AssertTrue(sql);
+		foreach (var key in translator.Parameters.Keys)
+			sql.Contains("@" + key).AssertTrue(sql);
+	}
+
+	[TestMethod]
 	public void Join_TwoTablesOnFkEqualsId_EmitsInnerJoin()
 	{
 		// `from t in tasks join p in persons on t.Person.Id equals p.Id select new { t.Title, p.Name }`
