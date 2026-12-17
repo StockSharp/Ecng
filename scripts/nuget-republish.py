@@ -218,7 +218,7 @@ def nuspec_dependencies(nuspec: ET.Element) -> dict[str, set[str]]:
 # --------------------------- modes ----------------------------------------
 
 
-def mode_default() -> int:
+def mode_default(unpublished: set[str]) -> int:
     """Online: print only Ecng packages whose published nuspec lags behind
     what the current floating masks resolve to on nuget.org.
 
@@ -240,15 +240,13 @@ def mode_default() -> int:
     # plan: project -> {dep_id -> set of floating masks}
     plan: dict[str, dict[str, set[str]]] = {}
     for proj in all_projects():
+        if proj in unpublished:
+            continue
         for pkg, ver in package_refs(proj):
             if not is_third_party(pkg):
                 continue
             mask = resolve_version_token(ver, versions_props)
             plan.setdefault(proj, {}).setdefault(pkg, set()).add(mask)
-
-    if not plan:
-        print("No Ecng packages with third-party PackageReference found.")
-        return 0
 
     # Cache nuget version lists for every distinct third-party id.
     third_parties = sorted({dep for refs in plan.values() for dep in refs})
@@ -412,6 +410,8 @@ def main() -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
+    p.add_argument("--unpublished", action="append", default=[], metavar="PROJECT",
+                   help="Project with no previous release, as confirmed by the release planner.")
     sub = p.add_subparsers(dest="cmd")
 
     sub.add_parser("list-third-party", aliases=["list"], help="offline list of direct third-party deps grouped per package")
@@ -423,7 +423,7 @@ def main() -> int:
 
     args = p.parse_args()
     if args.cmd in (None, "default"):
-        return mode_default()
+        return mode_default(set(args.unpublished))
     if args.cmd in ("list-third-party", "list"):
         return mode_list_third_party()
     if args.cmd == "deps":

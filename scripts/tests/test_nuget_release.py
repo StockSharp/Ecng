@@ -84,6 +84,32 @@ class GraphTests(unittest.TestCase):
             plan = release.create_plan(self.graph, published, set(), set())
         self.assertEqual(plan["order"], [])
 
+    def test_first_release_starts_at_one_and_updates_consumers(self):
+        published = {
+            "Common": sample("1.0.274"),
+            "Collections": None,
+            "Serialization": sample("1.0.8"),
+            "Isolated": sample("1.0.9"),
+        }
+        with patch.object(release, "run", return_value="b" * 40):
+            plan = release.create_plan(self.graph, published, {"Collections"}, set())
+        self.assertEqual(plan["order"], ["Collections", "Serialization"])
+        self.assertEqual(plan["versions"], {
+            "Common": "1.0.274", "Collections": "1.0.0", "Serialization": "1.0.9", "Isolated": "1.0.9",
+        })
+
+    def test_only_confirmed_new_packages_skip_nuspec_comparison(self):
+        published = {"New.Library": None, "Common": sample("1.0.2")}
+        output = "# Republish list (1 packages):\nEcng.Common"
+        with patch.object(release, "run", return_value=output) as run:
+            self.assertEqual(release.stale_third_party(published), {"Common"})
+        run.assert_called_once_with(sys.executable, "scripts/nuget-republish.py", "--unpublished=New.Library")
+
+    def test_missing_nuspec_for_a_published_package_still_aborts(self):
+        output = "# Could not fetch nuspec for (network/never published?):\n  Ecng.Common\n\n# Republish list (0 packages):"
+        with patch.object(release, "run", return_value=output), self.assertRaisesRegex(RuntimeError, "Ecng.Common"):
+            release.stale_third_party({"New.Library": None, "Common": sample("1.0.2")})
+
     def test_cycles_rejected(self):
         graph = {
             "A": release.Project("A", "A", frozenset({"B"})),
@@ -214,6 +240,21 @@ class MetadataTests(unittest.TestCase):
             self.assertEqual(properties["BuildOutputTargetFolder"], "analyzers/dotnet/cs")
             self.assertTrue(any(item.tag == "None" and "Remove" in item.attrib
                                 for group in root.findall("ItemGroup") for item in group))
+
+    def test_only_a_missing_package_index_means_first_release(self):
+        for status in (404, 503):
+            with self.subTest(status=status):
+                error = release.urllib.error.HTTPError("https://example.test/index.json", status, "", {}, None)
+                with error, patch.object(release.urllib.request, "urlopen", side_effect=error):
+                    if status == 404:
+                        self.assertIsNone(release.latest("Ecng.New.Library"))
+                    else:
+                        with self.assertRaises(release.urllib.error.HTTPError):
+                            release.latest("Ecng.New.Library")
+
+        with patch.object(release, "api", side_effect=[b'{"versions":["1.0.1"]}', None]):
+            with self.assertRaisesRegex(RuntimeError, "Published package has no nuspec"):
+                release.latest("Ecng.Common")
 
     def test_version_increment(self):
         self.assertEqual(release.next_version("1.0.274"), "1.0.275")

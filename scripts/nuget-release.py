@@ -245,9 +245,10 @@ def range_has_floor(spec: str, expected: str) -> bool:
     return match is not None and match.group(1) == expected
 
 
-def stale_third_party() -> set[str]:
-    # Use the repository's existing check for floating third-party dependencies.
-    result = run(sys.executable, "scripts/nuget-republish.py")
+def stale_third_party(published: dict[str, dict | None]) -> set[str]:
+    # Only an index 404 from latest() confirms there is no previous nuspec.
+    unpublished = [f"--unpublished={name}" for name, snapshot in published.items() if snapshot is None]
+    result = run(sys.executable, "scripts/nuget-republish.py", *unpublished)
     if "# Could not fetch nuspec" in result:
         raise RuntimeError("Third-party check could not inspect all NuGet packages:\n" + result)
     if "# Republish list" not in result:
@@ -264,9 +265,9 @@ def create_plan(all_projects: dict[str, Project], published: dict[str, dict | No
             direct.add(project.name)
     selected = closure(direct, all_projects)
     order = ordered(selected, all_projects)
-    versions = {name: next_version(published[name]["version"]) if name in selected
-                else published[name]["version"] for name in all_projects
-                if name in selected or published[name] is not None}
+    versions = {name: snapshot["version"] for name, snapshot in published.items() if snapshot is not None}
+    for name in order:
+        versions[name] = next_version(versions.get(name))
     # All referenced projects must have a version even when they aren't selected.
     for name in order:
         for ref in all_projects[name].refs:
@@ -365,7 +366,7 @@ def make_plan(args: argparse.Namespace) -> None:
             continue
         if changed_paths(baseline["commit"], project.folder) or changed_version_properties(baseline["commit"], project):
             direct.add(name)
-    third_party = stale_third_party() if not args.no_third_party_check else set()
+    third_party = stale_third_party(published) if not args.no_third_party_check else set()
     plan = create_plan(all_projects, published, direct, third_party)
     Path(args.output).write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     write_targets(plan, Path(args.targets))
