@@ -14,6 +14,7 @@
   <Project Path="Common/Common.csproj" />
   <Project Path="Compilation/Compilation.csproj" />
   <Project Path="Compilation.All/Compilation.All.csproj" />
+  <Project Path="Compilation.Formatting/Compilation.Formatting.csproj" />
   <Project Path="Compilation.FSharp/Compilation.FSharp.csproj" />
   <Project Path="Compilation.Python/Compilation.Python.csproj" />
   <Project Path="Compilation.Roslyn/Compilation.Roslyn.csproj" />

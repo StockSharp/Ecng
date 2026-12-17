@@ -2,10 +2,12 @@
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <MsCodeAnalysisVer>5.*</MsCodeAnalysisVer>
-    <MsCodeAnalysisVer Condition="$(TargetFramework.StartsWith('netstandard'))">5.0.*</MsCodeAnalysisVer>
+    <MsCodeAnalysisApiVer>5.0.*</MsCodeAnalysisApiVer>
+    <MsCodeAnalysisVer Condition="$(TargetFramework.StartsWith('netstandard'))">$(MsCodeAnalysisApiVer)</MsCodeAnalysisVer>
     <MsCodeAnalysisAnalyzersVer>3.*</MsCodeAnalysisAnalyzersVer>
     <MsExtensionsVer>10.*</MsExtensionsVer>
     <FSharpVer>43.*</FSharpVer>
+    <FantomasVer>8.*</FantomasVer>
     <MsTestVer>4.*</MsTestVer>
     <MsTestSdkVer>18.*</MsTestSdkVer>
     <EcngVer>1.0.*</EcngVer>

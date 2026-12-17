@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="$(MsTestSdkVer)" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(MsCodeAnalysisVer)" />
     <PackageReference Include="MSTest.TestAdapter" Version="$(MsTestVer)" />
     <PackageReference Include="MSTest.TestFramework" Version="$(MsTestVer)" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="$(MsSqlClientVer)" />
@@ -20,6 +21,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Compilation.Formatting\Compilation.Formatting.csproj" />
     <ProjectReference Include="..\Compilation.FSharp\Compilation.FSharp.csproj" />
     <ProjectReference Include="..\Compilation.Python\Compilation.Python.csproj" />
     <ProjectReference Include="..\Compilation.Roslyn\Compilation.Roslyn.csproj" />

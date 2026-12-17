@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\common.props" />
+  <ItemGroup>
+    <PackageReference Include="Fantomas.Core" Version="$(FantomasVer)" />
+    <PackageReference Include="IronPython" Version="$(IronPythonVer)" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(MsCodeAnalysisApiVer)" />
+  </ItemGroup>
+</Project>
