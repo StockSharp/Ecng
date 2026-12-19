@@ -1,7 +1,8 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
-    <MsCodeAnalysisVer>5.*</MsCodeAnalysisVer>
+    <!-- Keep the compilers and Workspaces on the same release as the Roslyn Features packages. -->
+    <MsCodeAnalysisVer>5.12.0</MsCodeAnalysisVer>
     <MsCodeAnalysisApiVer>5.0.*</MsCodeAnalysisApiVer>
     <MsCodeAnalysisVer Condition="$(TargetFramework.StartsWith('netstandard'))">$(MsCodeAnalysisApiVer)</MsCodeAnalysisVer>
     <MsCodeAnalysisAnalyzersVer>3.*</MsCodeAnalysisAnalyzersVer>
