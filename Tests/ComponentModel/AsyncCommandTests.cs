@@ -291,21 +291,40 @@ public class AsyncCommandTests : BaseTestClass
 	}
 
 	[TestMethod]
-	public void Dispose_CancelsExecution()
+	public async Task Dispose_CancelsExecution()
 	{
-		var tcs = new TaskCompletionSource<bool>();
-		CancellationToken capturedToken = default;
-
-		var cmd = new AsyncCommand(async ct =>
+		var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		using var cmd = new AsyncCommand(async ct =>
 		{
-			capturedToken = ct;
-			await tcs.Task;
+			await finish.Task;
+			ct.IsCancellationRequested.AssertTrue();
+			ct.WaitHandle.WaitOne(0).AssertTrue();
 		});
 
-		_ = cmd.ExecuteAsync();
+		var running = cmd.ExecuteAsync();
 		cmd.Dispose();
+		finish.SetResult();
+		await running;
+		cmd.IsExecuting.AssertFalse();
+	}
 
-		capturedToken.IsCancellationRequested.AssertTrue();
+	[TestMethod]
+	public async Task Dispose_DuringCanExecute_PreventsExecution()
+	{
+		var executed = false;
+		AsyncCommand cmd = null;
+		cmd = new AsyncCommand(() =>
+		{
+			executed = true;
+			return Task.CompletedTask;
+		}, () =>
+		{
+			cmd.Dispose();
+			return true;
+		});
+
+		await cmd.ExecuteAsync();
+		executed.AssertFalse();
 	}
 
 	[TestMethod]

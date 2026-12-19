@@ -10,11 +10,22 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	private readonly Func<T, bool> _canExecute;
 	private readonly bool _allowMultipleExecution;
 	private readonly Lock _syncRoot = new();
-	private readonly List<CancellationTokenSource> _activeCts = [];
-
-	private CancellationTokenSource _cts;
-	private bool _isExecuting;
+	private readonly List<Execution> _active = [];
 	private bool _isDisposed;
+
+	private sealed class Execution
+	{
+		public readonly CancellationTokenSource Source = new();
+		private int _references = 1;
+
+		public void AddReference() => Interlocked.Increment(ref _references);
+
+		public void Release()
+		{
+			if (Interlocked.Decrement(ref _references) == 0)
+				Source.Dispose();
+		}
+	}
 
 	/// <summary>
 	/// Creates a new async command.
@@ -58,17 +69,18 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	/// </summary>
 	public bool IsExecuting
 	{
-		get => _isExecuting;
-		private set
+		get
 		{
-			if (_isExecuting == value)
-				return;
-
-			_isExecuting = value;
-			NotifyChanged();
-			RaiseCanExecuteChanged();
-			CancelCommand.RaiseCanExecuteChanged();
+			using (_syncRoot.EnterScope())
+				return _active.Count != 0;
 		}
+	}
+
+	private void NotifyExecutionChanged()
+	{
+		NotifyChanged(nameof(IsExecuting));
+		RaiseCanExecuteChanged();
+		CancelCommand.RaiseCanExecuteChanged();
 	}
 
 	/// <summary>
@@ -79,7 +91,14 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	/// <summary>
 	/// Gets whether cancellation has been requested.
 	/// </summary>
-	public bool IsCancellationRequested => _cts?.IsCancellationRequested ?? false;
+	public bool IsCancellationRequested
+	{
+		get
+		{
+			using (_syncRoot.EnterScope())
+				return _active.Count > 0 && _active[^1].Source.IsCancellationRequested;
+		}
+	}
 
 	/// <inheritdoc />
 	public event EventHandler CanExecuteChanged;
@@ -87,11 +106,11 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	/// <inheritdoc />
 	public bool CanExecute(object parameter)
 	{
-		if (_isDisposed)
-			return false;
-
-		if (!_allowMultipleExecution && IsExecuting)
-			return false;
+		using (_syncRoot.EnterScope())
+		{
+			if (_isDisposed || (!_allowMultipleExecution && _active.Count > 0))
+				return false;
+		}
 
 		return _canExecute == null || _canExecute((T)parameter);
 	}
@@ -119,33 +138,39 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 		if (!CanExecute(parameter))
 			return;
 
-		var cts = new CancellationTokenSource();
+		Execution execution;
+		bool first;
 
 		using (_syncRoot.EnterScope())
 		{
-			_activeCts.Add(cts);
-			_cts = cts;
-			IsExecuting = true;
-		}
+			first = _active.Count == 0;
+			if (_isDisposed || (!first && !_allowMultipleExecution))
+				return;
 
+			execution = new();
+			_active.Add(execution);
+		}
 
 		try
 		{
-			await _execute(parameter, cts.Token);
+			if (first)
+				NotifyExecutionChanged();
+
+			await _execute(parameter, execution.Source.Token);
 		}
 		finally
 		{
+			bool last;
 			using (_syncRoot.EnterScope())
 			{
-				_activeCts.Remove(cts);
-
-				if (ReferenceEquals(_cts, cts))
-					_cts = _activeCts.Count == 0 ? null : _activeCts[^1];
-
-				IsExecuting = _activeCts.Count > 0;
+				_active.Remove(execution);
+				last = _active.Count == 0;
 			}
 
-			cts.Dispose();
+			execution.Release();
+
+			if (last)
+				NotifyExecutionChanged();
 		}
 	}
 
@@ -154,13 +179,27 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	/// </summary>
 	public void Cancel()
 	{
-		CancellationTokenSource[] active;
+		Execution[] active;
 
 		using (_syncRoot.EnterScope())
-			active = [.. _activeCts];
+		{
+			active = [.. _active];
 
-		foreach (var cts in active)
-			cts.Cancel();
+			// Cancellation callbacks can complete an execution synchronously.
+			foreach (var execution in active)
+				execution.AddReference();
+		}
+
+		try
+		{
+			foreach (var execution in active)
+				execution.Source.Cancel();
+		}
+		finally
+		{
+			foreach (var execution in active)
+				execution.Release();
+		}
 	}
 
 	/// <inheritdoc />
@@ -181,28 +220,26 @@ public class AsyncCommand<T> : NotifiableObject, IRevalidatableCommand, IDisposa
 	/// <param name="disposing">True if disposing managed resources.</param>
 	protected virtual void Dispose(bool disposing)
 	{
-		if (_isDisposed)
-			return;
+		using (_syncRoot.EnterScope())
+		{
+			if (_isDisposed)
+				return;
+
+			_isDisposed = true;
+		}
 
 		if (disposing)
 		{
 			DelegateCommandSettings.Registry?.Unregister(this);
-			Cancel();
-
-			using (_syncRoot.EnterScope())
+			try
 			{
-				foreach (var cts in _activeCts)
-					cts.Dispose();
-
-				_activeCts.Clear();
-				_cts = null;
-				IsExecuting = false;
+				Cancel();
 			}
-
-			(CancelCommand as IDisposable)?.Dispose();
+			finally
+			{
+				(CancelCommand as IDisposable)?.Dispose();
+			}
 		}
-
-		_isDisposed = true;
 	}
 }
 
