@@ -32,8 +32,10 @@ public class EntityPropertyHelperTests : BaseTestClass
 	private class ClassWithCollection
 	{
 		public List<int> Numbers { get; set; }
+		public List<ClassWithCollection> Children { get; set; }
 		public List<SimpleClass> Items { get; set; }
 		public Dictionary<string, int> Dict { get; set; }
+		public Hashtable Untyped { get; set; }
 		public Dictionary<int, SimpleClass> TypedDict { get; set; }
 	}
 
@@ -162,18 +164,18 @@ public class EntityPropertyHelperTests : BaseTestClass
 	}
 
 	[TestMethod]
-	public void GetPropType_Dictionary_ReturnsObject()
+	public void GetPropType_Dictionary_UsesDeclaredValueType()
 	{
-		var type = typeof(ClassWithCollection).GetPropType("Dict[key]");
-		type.AssertEqual(typeof(object));
+		typeof(ClassWithCollection).GetPropType("Dict[key]").AssertEqual(typeof(int));
+		typeof(ClassWithCollection).GetPropType("Untyped[key]").AssertEqual(typeof(object));
 	}
 
 	[TestMethod]
-	public void GetPropType_TypedDictionary_ReturnsObject()
+	public void GetPropType_TypedDictionary_UsesValueType()
 	{
-		// Note: Dictionary<K,V> implements IDictionary, so returns object (not the value type)
-		var type = typeof(ClassWithCollection).GetPropType("TypedDict[1]");
-		type.AssertEqual(typeof(object));
+		var type = typeof(ClassWithCollection);
+		type.GetPropType("TypedDict[1]").AssertEqual(typeof(SimpleClass));
+		type.GetPropType("TypedDict[1].Name").AssertEqual(typeof(string));
 	}
 
 	[TestMethod]
@@ -362,9 +364,8 @@ public class EntityPropertyHelperTests : BaseTestClass
 	[TestMethod]
 	public void GetVars_MultipleVariables_ReturnsAll()
 	{
-		var vars = typeof(ClassWithCollection).GetVars("Items[i].Id").ToList();
-		vars.Count.AssertEqual(1);
-		vars[0].AssertEqual("i");
+		var vars = typeof(ClassWithCollection).GetVars("Children[i].Items[j].Id").ToArray();
+		vars.AssertEqual(["i", "j"]);
 	}
 
 	[TestMethod]

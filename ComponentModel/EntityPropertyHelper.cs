@@ -118,24 +118,24 @@ public static class EntityPropertyHelper
 
 			if (type is not null && index is not null)
 			{
-				if (type.Is<IList>())
-				{
-					type = type.GetItemType();
-				}
-				else if (type.Is<IDictionary>())
-				{
-					type = typeof(object);
-				}
-				else if (type.GetGenericType(typeof(IDictionary<,>)) is not null)
-				{
-					type = type.GetGenericArguments()[1];
-				}
-				else
+				type = GetIndexedType(type);
+				if (type is null)
 					return null;
 			}
 		}
 
 		return type;
+	}
+
+	private static Type GetIndexedType(Type type)
+	{
+		if (type.Is<IList>())
+			return type.GetItemType();
+
+		if (type.GetGenericType(typeof(IDictionary<,>)) is Type dictionary)
+			return dictionary.GetGenericArguments()[1];
+
+		return type.Is<IDictionary>() ? typeof(object) : null;
 	}
 
 	// A property a type implements explicitly for an interface is absent from the type's own properties,
@@ -318,11 +318,12 @@ public static class EntityPropertyHelper
 
 			if (type is not null && index is not null)
 			{
-				if (type.Is<IList>())
-				{
-					if (!int.TryParse(index, out _))
-						yield return index;
-				}
+				if (type.Is<IList>() && !int.TryParse(index, out _))
+					yield return index;
+
+				type = GetIndexedType(type);
+				if (type is null)
+					yield break;
 			}
 		}
 	}
