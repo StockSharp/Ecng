@@ -53,6 +53,15 @@ public class EmailLogListener : LogListener
 	}
 
 	/// <summary>
+	/// Sends one queued email.
+	/// </summary>
+	protected virtual async Task SendAsync((string from, string to, string subj, string body) message, CancellationToken token)
+	{
+		using var email = CreateClient();
+		await email.SendMailAsync(message.from, message.to, message.subj, message.body, token).NoWait();
+	}
+
+	/// <summary>
 	/// Processes messages from the channel asynchronously.
 	/// </summary>
 	private async Task ProcessMessagesAsync(CancellationToken token)
@@ -70,8 +79,7 @@ public class EmailLogListener : LogListener
 
 					try
 					{
-						using var email = CreateClient();
-						await email.SendMailAsync(message.from, message.to, message.subj, message.body, token);
+						await SendAsync(message, token).NoWait();
 					}
 					catch (Exception ex)
 					{
@@ -89,20 +97,18 @@ public class EmailLogListener : LogListener
 	}
 
 	/// <inheritdoc />
-	protected override ValueTask OnWriteMessagesAsync(IEnumerable<LogMessage> messages, CancellationToken cancellationToken = default)
+	protected override async ValueTask OnWriteMessagesAsync(IEnumerable<LogMessage> messages, CancellationToken cancellationToken = default)
 	{
 		foreach (var message in messages)
 		{
 			if (message.IsDispose)
 			{
 				Dispose();
-				return default;
+				return;
 			}
 
-			_channel.Writer.TryWrite(GetInfo(message));
+			await _channel.Writer.WriteAsync(GetInfo(message), cancellationToken).NoWait();
 		}
-
-		return default;
 	}
 
 	/// <inheritdoc />
@@ -128,12 +134,15 @@ public class EmailLogListener : LogListener
 	/// </summary>
 	protected override void DisposeManaged()
 	{
-		_cts.Cancel();
-		_channel.Writer.Complete();
+		_channel.Writer.TryComplete();
 
 		try
 		{
-			_processingTask.Wait(TimeSpan.FromSeconds(5));
+			if (!_processingTask.Wait(TimeSpan.FromSeconds(5)))
+			{
+				Trace.TraceWarning("Email delivery timed out while closing the log listener.");
+				_cts.Cancel();
+			}
 		}
 		catch (Exception ex)
 		{
