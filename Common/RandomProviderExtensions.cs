@@ -4,7 +4,7 @@ namespace Ecng.Common;
 /// The whole random vocabulary, asked of a source that can be handed around.
 /// </summary>
 /// <remarks>
-/// Everything here is built from the four primitives on <see cref="IRandomProvider"/>, so a caller
+/// Everything here is built from the primitives on <see cref="IRandomProvider"/>, so a caller
 /// holding a seeded source gets the same values back on a second run. <see cref="RandomGen"/> is
 /// this same vocabulary spoken to the shared unseeded source - it forwards here rather than
 /// keeping its own copy of the arithmetic, which is how the two used to disagree.
@@ -68,7 +68,7 @@ public static class RandomProviderExtensions
 	/// <param name="provider">Source.</param>
 	/// <returns>A float.</returns>
 	public static float GetFloat(this IRandomProvider provider)
-		=> (float)provider.GetDouble();
+		=> provider.Check().NextSingle();
 
 	/// <summary>Returns a value between zero and the bound.</summary>
 	/// <param name="provider">Source.</param>

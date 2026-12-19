@@ -9,9 +9,7 @@
 /// for twice. Code with no such need can keep using <see cref="RandomGen"/>, which is this with
 /// nobody holding the seed.
 ///
-/// Deliberately small: everything else - a decimal in a range, a bool, an element of a collection,
-/// a value of an enum - is built from these four, so an implementation has four things to get right
-/// rather than fifty.
+/// <see cref="RandomProviderExtensions"/> builds the other operations from these primitives.
 /// </remarks>
 public interface IRandomProvider
 {
@@ -36,6 +34,12 @@ public interface IRandomProvider
 	/// </summary>
 	/// <returns>A value from zero up to but not including one.</returns>
 	double NextDouble();
+
+	/// <summary>
+	/// Returns a single-precision value in [0, 1).
+	/// </summary>
+	/// <returns>A value from zero up to but not including one.</returns>
+	float NextSingle();
 
 	/// <summary>
 	/// Fills the buffer with random bytes.
@@ -80,6 +84,13 @@ public class SeededRandomProvider(int seed) : IRandomProvider
 	}
 
 	/// <inheritdoc />
+	public virtual float NextSingle()
+	{
+		using (_sync.EnterScope())
+			return _random.NextSingle();
+	}
+
+	/// <inheritdoc />
 	public virtual void NextBytes(byte[] buffer)
 	{
 		if (buffer is null)
@@ -111,6 +122,9 @@ public class DefaultRandomProvider : IRandomProvider
 
 	/// <inheritdoc />
 	public double NextDouble() => Random.NextDouble();
+
+	/// <inheritdoc />
+	public float NextSingle() => Random.NextSingle();
 
 	/// <inheritdoc />
 	public void NextBytes(byte[] buffer)

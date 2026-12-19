@@ -12,8 +12,20 @@ using Ecng.Common;
 /// global one, and the source needs to be able to start from a stated point.
 /// </remarks>
 [TestClass]
-public class RandomProviderTests
+public class RandomProviderTests : BaseTestClass
 {
+	[TestMethod]
+	public void GetFloat_MatchesNextSingleWhenDoubleRoundsToOne()
+	{
+		// With this seed the first NextDouble() rounds to 1f.
+		const int seed = 24_917_099;
+		var random = new Random(seed);
+		var provider = new SeededRandomProvider(seed);
+
+		provider.GetFloat().AssertEqual(random.NextSingle());
+		provider.GetDouble().AssertEqual(random.NextDouble());
+	}
+
 	[TestMethod]
 	public void SameSeed_SameSequence()
 	{
@@ -24,6 +36,7 @@ public class RandomProviderTests
 		{
 			a.Next(0, 1000).AssertEqual(b.Next(0, 1000));
 			a.NextDouble().AssertEqual(b.NextDouble());
+			a.NextSingle().AssertEqual(b.NextSingle());
 			a.NextLong(0, long.MaxValue).AssertEqual(b.NextLong(0, long.MaxValue));
 		}
 	}
