@@ -188,8 +188,15 @@ public class TimeHelperTests : BaseTestClass
 	[TestMethod]
 	public void NowWithOffsetTest()
 	{
-		var nowWithOffset = TimeHelper.NowWithOffset;
-		nowWithOffset.Offset.AssertEqual(TimeZoneInfo.Local.GetUtcOffset(DateTime.Now));
+		using (_nowOffsetSync.EnterScope())
+		{
+			var before = TimeHelper.Now;
+			var local = TimeHelper.NowWithOffset;
+			var after = TimeHelper.Now;
+
+			(local.UtcDateTime >= before && local.UtcDateTime <= after).AssertTrue();
+			local.Offset.AssertEqual(TimeZoneInfo.Local.GetUtcOffset(local.UtcDateTime));
+		}
 	}
 
 	[TestMethod]

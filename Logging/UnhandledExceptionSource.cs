@@ -19,12 +19,12 @@ public class UnhandledExceptionSource : BaseLogSource
 
 	private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
 	{
-		RaiseLog(new LogMessage(this, TimeHelper.Now, LogLevels.Error, e.ExceptionObject?.ToString()));
+		RaiseLog(new LogMessage(this, CurrentTime, LogLevels.Error, e.ExceptionObject?.ToString()));
 	}
 
 	private void OnTaskSchedulerException(object sender, UnobservedTaskExceptionEventArgs e)
 	{
-		RaiseLog(new LogMessage(this, TimeHelper.Now, LogLevels.Error, e.Exception?.ToString()));
+		RaiseLog(new LogMessage(this, CurrentTime, LogLevels.Error, e.Exception?.ToString()));
 		e.SetObserved();
 	}
 

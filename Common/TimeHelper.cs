@@ -22,12 +22,14 @@ public static class TimeHelper
 	/// <summary>
 	/// Gets the current time including the configured offset.
 	/// </summary>
+	[Obsolete("Use DateTime.UtcNow for system time or a custom TimeProvider for adjusted time.")]
 	public static DateTime Now => _startWithOffset + _timer.Elapsed;
 
 	/// <summary>
 	/// Gets the current time as a <see cref="DateTimeOffset"/> including the local offset.
 	/// </summary>
-	public static DateTimeOffset NowWithOffset => Now.ApplyLocal();
+	[Obsolete("Use DateTimeOffset.Now for local time or a custom TimeProvider for adjusted time.")]
+	public static DateTimeOffset NowWithOffset => new DateTimeOffset(Now).ToLocalTime();
 
 	private static TimeSpan _nowOffset;
 

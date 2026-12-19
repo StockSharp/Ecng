@@ -44,6 +44,37 @@ public class LoggingTests : BaseTestClass
 		}
 	}
 
+	private sealed class FixedClock(DateTime now) : TimeProvider
+	{
+		public override DateTimeOffset GetUtcNow() => new(now);
+	}
+
+	[TestMethod]
+	[DoNotParallelize]
+	public void LogMessagesUseTheSourceClock()
+	{
+		var now = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+		var clock = new FixedClock(now);
+		using var receiver = new LogReceiver { TimeProvider = clock };
+		using var trace = new TraceSource { TimeProvider = clock };
+		var times = new List<DateTime>();
+		receiver.Log += message => times.Add(message.Time);
+		trace.Log += message => times.Add(message.Time);
+
+		receiver.LogInfo("info");
+		Trace.WriteLine("debug");
+		Trace.TraceInformation("plain");
+		Trace.TraceInformation("{0}", "formatted");
+
+		times.Count.AssertEqual(4);
+
+		foreach (var time in times)
+		{
+			time.AssertEqual(now);
+			time.Kind.AssertEqual(DateTimeKind.Utc);
+		}
+	}
+
 	private sealed class CollectingTraceListener : TraceListener
 	{
 		public List<string> Entries { get; } = [];

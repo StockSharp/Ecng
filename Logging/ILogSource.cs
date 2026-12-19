@@ -235,9 +235,19 @@ public abstract class BaseLogSource : Disposable, ILogSource, IAsyncPersistable
 	internal void SetCachedWalk(LogLevelEntry[] current, ILogSource from)
 		=> Volatile.Write(ref _walkCache, new(current, from));
 
+	/// <summary>
+	/// Clock used by <see cref="CurrentTime"/>. Defaults to <see cref="System.TimeProvider.System"/>.
+	/// </summary>
+	[Browsable(false)]
+	public TimeProvider TimeProvider
+	{
+		get;
+		init => field = value ?? throw new ArgumentNullException(nameof(value));
+	} = TimeProvider.System;
+
 	/// <inheritdoc />
 	[Browsable(false)]
-	public virtual DateTime CurrentTime => TimeHelper.Now;
+	public virtual DateTime CurrentTime => TimeProvider.GetUtcNow().UtcDateTime;
 
 	/// <inheritdoc />
 	[Browsable(false)]
