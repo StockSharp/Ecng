@@ -227,13 +227,21 @@ public abstract class RestBaseApiClient(HttpMessageInvoker http, IMediaTypeForma
 	/// <param name="body">The request body.</param>
 	/// <param name="cancellationToken">A cancellation token.</param>
 	/// <returns>A task representing the asynchronous operation with the result.</returns>
-	protected async Task<TResult> DoAsync<TResult>(HttpMethod method, Uri uri, object body, CancellationToken cancellationToken)
+	protected Task<TResult> DoAsync<TResult>(HttpMethod method, Uri uri, object body, CancellationToken cancellationToken)
 	{
 		var cache = Cache;
 
 		if (cache != null && cache.TryGet<TResult>(method, uri, body, out var cached))
-			return cached;
+			return cached.FromResult();
 
+		if (cache != null && method == HttpMethod.Get)
+			return cache.FetchAsync(uri, body, token => SendAsync<TResult>(method, uri, body, cache, token), cancellationToken);
+
+		return SendAsync<TResult>(method, uri, body, cache, cancellationToken);
+	}
+
+	private async Task<TResult> SendAsync<TResult>(HttpMethod method, Uri uri, object body, IRestApiClientCache cache, CancellationToken cancellationToken)
+	{
 		LogRequest?.Invoke(method, uri, body);
 
 		using var request = GetRequest(method, uri, body);

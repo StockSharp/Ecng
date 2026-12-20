@@ -17,6 +17,18 @@ public interface IRestApiClientCache
 	bool TryGet<T>(HttpMethod method, Uri uri, object body, out T value);
 
 	/// <summary>
+	/// Fetches a missing GET response. Caches may share the operation across concurrent readers.
+	/// </summary>
+	/// <typeparam name="T">The response type.</typeparam>
+	/// <param name="uri">The request URI.</param>
+	/// <param name="body">The request body.</param>
+	/// <param name="fetch">Sends the request and stores the result through <see cref="Set{T}"/>.</param>
+	/// <param name="cancellationToken">Cancels this reader's wait.</param>
+	/// <returns>The response.</returns>
+	Task<T> FetchAsync<T>(Uri uri, object body, Func<CancellationToken, Task<T>> fetch, CancellationToken cancellationToken)
+		=> fetch(cancellationToken);
+
+	/// <summary>
 	/// Caches the specified value for the given HTTP method, URI, and request body.
 	/// </summary>
 	/// <typeparam name="T">The type of the value to cache.</typeparam>

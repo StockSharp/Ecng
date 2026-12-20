@@ -120,6 +120,29 @@ public class TtlCache<TKey, TValue>
 		if (TryGet(key, ttl, out var held))
 			return held;
 
+		return await RunSharedAsync(key, async token =>
+		{
+			// A previous request may have finished between the first lookup and claiming the key.
+			if (TryGet(key, ttl, out var cached))
+				return cached;
+
+			var value = await resolve(key, token);
+			Set(key, value, ttl, maxAge);
+			return value;
+		}, cancellationToken);
+	}
+
+	/// <summary>
+	/// Shares one in-flight operation per key. The operation controls which results to store.
+	/// </summary>
+	/// <param name="key">The cache key.</param>
+	/// <param name="resolve">The operation to run when no other caller is resolving this key.</param>
+	/// <param name="cancellationToken">Cancels the operation for its owner or the wait for another caller.</param>
+	/// <returns>The shared result.</returns>
+	public async Task<TValue> RunSharedAsync(TKey key, Func<CancellationToken, ValueTask<TValue>> resolve, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(resolve);
+
 		var promise = new TaskCompletionSource<TValue>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var pending = _pending.GetOrAdd(key, promise.Task);
 
@@ -131,27 +154,23 @@ public class TtlCache<TKey, TValue>
 
 		try
 		{
-			var value = await resolve(key, cancellationToken);
-			var now = Now;
-
-			_entries[key] = (value, (now + ttl).Min(now + maxAge), now + maxAge);
-
-			promise.TrySetResult(value);
-
-			Sweep(now);
-
-			return value;
+			promise.TrySetResult(await resolve(cancellationToken));
+		}
+		catch (OperationCanceledException ex)
+		{
+			promise.TrySetCanceled(ex.CancellationToken);
 		}
 		catch (Exception ex)
 		{
 			// Those waiting hear the same failure, and the next ask starts afresh.
 			promise.TrySetException(ex);
-			throw;
 		}
 		finally
 		{
 			_pending.TryRemove(key, out _);
 		}
+
+		return await promise.Task;
 	}
 
 	/// <summary>

@@ -106,6 +106,25 @@ public class InMemoryRestApiClientCache : IRestApiClientCache
 	/// <returns>True if the method is supported; otherwise, false.</returns>
 	protected virtual bool IsSupported(HttpMethod method) => method == HttpMethod.Get;
 
+	async Task<T> IRestApiClientCache.FetchAsync<T>(Uri uri, object body, Func<CancellationToken, Task<T>> fetch, CancellationToken cancellationToken)
+	{
+		if (!IsSupported(HttpMethod.Get))
+			return await fetch(cancellationToken);
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		// Each reader can leave independently, including the first one to request the response.
+		var pending = Cache.RunSharedAsync(ToKey(HttpMethod.Get, uri, body), async token =>
+		{
+			if (((IRestApiClientCache)this).TryGet<T>(HttpMethod.Get, uri, body, out var cached))
+				return cached;
+
+			return await fetch(token);
+		}, CancellationToken.None);
+
+		return (T)await pending.WaitAsync(cancellationToken);
+	}
+
 	void IRestApiClientCache.Set<T>(HttpMethod method, Uri uri, object body, T value)
 	{
 		if (value is null || !IsSupported(method))

@@ -8,6 +8,25 @@ using Ecng.Net;
 [TestClass]
 public class RestBaseApiClientTests : BaseTestClass
 {
+	private sealed class DelayedHandler : HttpMessageHandler
+	{
+		private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private int _calls;
+
+		public int Calls => Volatile.Read(ref _calls);
+		public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
+		public void Release() => _release.TrySetResult();
+
+		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			var id = Interlocked.Increment(ref _calls);
+			await _release.Task.WaitAsync(cancellationToken);
+
+			return new(Status) { Content = new StringContent(Status == HttpStatusCode.NoContent ? "" : $"\"{id}\"", Encoding.UTF8, "application/json") };
+		}
+	}
+
 	private class UrlCapturingHandler : HttpMessageHandler
 	{
 		public Uri LastRequestUri { get; private set; }
@@ -64,6 +83,9 @@ public class RestBaseApiClientTests : BaseTestClass
 		public Task<string> GetByNameAsync(string name, CancellationToken cancellationToken)
 			=> GetAsync<string>(GetCurrentMethod(), cancellationToken, name);
 
+		public Task<string> PostItemAsync(string name, CancellationToken cancellationToken)
+			=> PostAsync<string>(GetCurrentMethod(), cancellationToken, name);
+
 		public Task<string> GetByPriceAsync(decimal price, CancellationToken cancellationToken)
 			=> GetAsync<string>(GetCurrentMethod(), cancellationToken, price);
 
@@ -97,6 +119,78 @@ public class RestBaseApiClientTests : BaseTestClass
 
 		public Task<string> GetOverloadedAsync(string name, int page, CancellationToken cancellationToken)
 			=> GetAsync<string>(GetCurrentMethod(), cancellationToken, name, page);
+	}
+
+	[TestMethod]
+	public async Task ConcurrentReadersShareTheCacheAcrossClients()
+	{
+		using var wire = new DelayedHandler();
+		IRestApiClientCache cache = new InMemoryRestApiClientCache(TimeSpan.FromMinutes(1));
+		var first = new TestRestClient(wire) { Cache = cache };
+		var other = new TestRestClient(wire) { Cache = cache };
+		var clients = new[] { first, other };
+		var calls = Enumerable.Range(0, 100).Select(i => clients[i % 2].GetByNameAsync("menu", CancellationToken)).ToArray();
+		var different = other.GetByNameAsync("Menu", CancellationToken);
+		var separate = new TestRestClient(wire) { Cache = new InMemoryRestApiClientCache(TimeSpan.FromMinutes(1)) };
+		var isolated = separate.GetByNameAsync("menu", CancellationToken);
+		wire.Release();
+
+		IsTrue((await Task.WhenAll(calls)).All(value => value == "1"));
+		AreEqual("2", await different);
+		AreEqual("3", await isolated);
+		AreEqual("1", await other.GetByNameAsync("menu", CancellationToken));
+		AreEqual(3, wire.Calls);
+	}
+
+	[TestMethod]
+	public async Task CancellingEitherReaderLeavesTheSharedRequestRunning()
+	{
+		using var wire = new DelayedHandler();
+		var client = new TestRestClient(wire) { Cache = new InMemoryRestApiClientCache(TimeSpan.FromMinutes(1)) };
+		using var source = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+		var first = client.GetByNameAsync("menu", source.Token);
+		var second = client.GetByNameAsync("menu", CancellationToken);
+		var third = client.GetByNameAsync("menu", source.Token);
+		source.Cancel();
+		await ThrowsAsync<OperationCanceledException>(() => first.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken));
+		await ThrowsAsync<OperationCanceledException>(() => third.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken));
+		wire.Release();
+
+		AreEqual("1", await second);
+		AreEqual("1", await client.GetByNameAsync("menu", CancellationToken));
+		AreEqual(1, wire.Calls);
+	}
+
+	[TestMethod]
+	public async Task FailedAndNullResponsesDoNotStayInTheCache()
+	{
+		using var wire = new DelayedHandler { Status = HttpStatusCode.BadRequest };
+		var client = new TestRestClient(wire) { Cache = new InMemoryRestApiClientCache(TimeSpan.FromMinutes(1)) };
+		var first = client.GetByNameAsync("menu", CancellationToken);
+		var second = client.GetByNameAsync("menu", CancellationToken);
+		wire.Release();
+		await ThrowsAsync<HttpRequestException>(() => first);
+		await ThrowsAsync<HttpRequestException>(() => second);
+		AreEqual(1, wire.Calls);
+
+		wire.Status = HttpStatusCode.NoContent;
+		IsNull(await client.GetByNameAsync("menu", CancellationToken));
+		wire.Status = HttpStatusCode.OK;
+		AreEqual("3", await client.GetByNameAsync("menu", CancellationToken));
+	}
+
+	[TestMethod]
+	public async Task WritesAndUncachedReadsRemainIndependent()
+	{
+		using var wire = new DelayedHandler();
+		var client = new TestRestClient(wire) { Cache = new InMemoryRestApiClientCache(TimeSpan.FromMinutes(1)) };
+		var writes = Enumerable.Range(0, 2).Select(_ => client.PostItemAsync("order", CancellationToken)).ToArray();
+		client.Cache = null;
+		var reads = Enumerable.Range(0, 2).Select(_ => client.GetByNameAsync("menu", CancellationToken)).ToArray();
+		wire.Release();
+
+		AreEqual(4, (await Task.WhenAll(writes.Concat(reads))).Distinct().Count());
+		AreEqual(4, wire.Calls);
 	}
 
 	/// <summary>
