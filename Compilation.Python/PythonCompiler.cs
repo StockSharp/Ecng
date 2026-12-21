@@ -21,8 +21,8 @@ public class PythonCompiler : ICompiler, ISynchronizable
 			=> _errors.Add(new()
 			{
 				Id = errorCode.ToString(),
-				Line = span.Start.Line,
-				Character = span.Start.Column,
+				Line = span.Start.Line - 1,
+				Character = span.Start.Column - 1,
 				Message = message,
 				Type = severity.ToErrorType(),
 			});
@@ -114,8 +114,8 @@ public class PythonCompiler : ICompiler, ISynchronizable
 				result = new([new()
 				{
 					Type = ex.Severity.ToErrorType(),
-					Line = ex.Line,
-					Character = ex.Column,
+					Line = ex.Line - 1,
+					Character = ex.Column - 1,
 					Message = ex.Message,
 					Id = ex.ErrorCode.ToString(),
 				}]);

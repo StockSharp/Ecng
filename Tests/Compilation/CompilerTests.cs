@@ -244,6 +244,27 @@ public class CompilerTests : BaseTestClass
 		res.HasErrors().AssertTrue();
 	}
 
+	[TestMethod]
+	public async Task PythonSyntaxErrorUsesZeroBasedSourceCoordinates()
+	{
+		ICompiler compiler = new PythonCompiler();
+		const string line = "bad = 1 + * 2";
+		var result = await compiler.Compile("positions", ["v = 1\n" + line + "\n"], [], CancellationToken);
+		var error = result.Errors.First(e => e.Type == CompilationErrorTypes.Error);
+		error.Line.AssertEqual(1);
+		error.Character.AssertEqual(line.IndexOf('*'));
+	}
+
+	[TestMethod]
+	public async Task PythonImportErrorHasNoSourcePosition()
+	{
+		ICompiler compiler = new PythonCompiler();
+		var result = await compiler.Compile("positions", ["import missing_module_for_position_test"], [], CancellationToken);
+		var error = result.Errors.Single(e => e.Type == CompilationErrorTypes.Error);
+		error.Line.AssertEqual(-1);
+		error.Character.AssertEqual(-1);
+	}
+
 	// Compiles a single-class Python module and returns the reflected type together with the lock the
 	// compiler guards its engine with, so a test can hold that lock while another thread calls in.
 	private async Task<(Type type, Lock syncRoot)> CompilePythonTypeWithLock(string code, string typeName)

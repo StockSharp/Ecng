@@ -11,12 +11,12 @@ public class CompilationError : Equatable<CompilationError>
 	public string Id { get; set; }
 
 	/// <summary>
-	/// Gets or sets the line number where the error occurred.
+	/// Zero-based source line returned by the compiler, or -1 for a diagnostic without a source location.
 	/// </summary>
 	public int Line { get; set; }
 
 	/// <summary>
-	/// Gets or sets the character position where the error occurred.
+	/// Zero-based source column returned by the compiler, or -1 if unavailable.
 	/// </summary>
 	public int Character { get; set; }
 

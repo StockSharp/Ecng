@@ -308,8 +308,8 @@ public class FSharpCompiler : ICompiler
 
 		return new()
 		{
-			Line = Math.Max(0, diag.StartLine - 1),
-			Character = diag.StartColumn,
+			Line = diag.StartLine - 1,
+			Character = diag.StartLine > 0 ? diag.StartColumn : -1,
 			Message = diag.Message,
 			Type = toType(diag.Severity),
 		};

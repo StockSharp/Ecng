@@ -125,8 +125,8 @@ public abstract class RoslynCompiler(string extension) : ICompiler
 			{
 				Type = ToType(e.Severity),
 				Message = e.GetMessage(),
-				Line = lineSpan.StartLinePosition.Line,
-				Character = lineSpan.StartLinePosition.Character,
+				Line = e.Location.IsInSource ? lineSpan.StartLinePosition.Line : -1,
+				Character = e.Location.IsInSource ? lineSpan.StartLinePosition.Character : -1,
 				Id = e.Id,
 			};
 		}).Distinct()];
@@ -153,8 +153,8 @@ public abstract class RoslynCompiler(string extension) : ICompiler
 			var error = new CompilationError
 			{
 				Id = diagnostic.Id,
-				Line = pos.Line,
-				Character = pos.Character,
+				Line = diagnostic.Location.IsInSource ? pos.Line : -1,
+				Character = diagnostic.Location.IsInSource ? pos.Character : -1,
 				Message = diagnostic.GetMessage(),
 				Type = diagnostic.Severity switch
 				{

@@ -160,6 +160,8 @@ public static class ICompilerExtensions
 		=> new()
 		{
 			Type = CompilationErrorTypes.Error,
+			Line = -1,
+			Character = -1,
 			Message = ex.Message,
 		};
 
