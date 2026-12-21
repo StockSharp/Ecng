@@ -164,17 +164,19 @@ class PythonContext(ScriptEngine engine, Lock syncRoot) : Disposable, ICompilerC
 	{
 		private class TypeImpl : Type, ITypeConstructor
 		{
-			private class EventImpl(string name, Type eventType, PythonFunction addFunc, PythonFunction removeFunc, TypeImpl declaringType) : EventInfo
+			private class EventImpl(string name, PythonFunction addFunc, PythonFunction removeFunc, TypeImpl declaringType) : EventInfo
 			{
 				private readonly string _name = name.ThrowIfEmpty(nameof(name));
-				private readonly Type _eventType = eventType ?? throw new ArgumentNullException(nameof(eventType));
 				private readonly PythonFunction _addFunc = addFunc ?? throw new ArgumentNullException(nameof(addFunc));
 				private readonly TypeImpl _declaringType = declaringType ?? throw new ArgumentNullException(nameof(declaringType));
 				private readonly MethodInfo _addMethod = new MethodImpl(addFunc ?? throw new ArgumentNullException(nameof(addFunc)), declaringType);
 				private readonly MethodInfo _removeMethod = new MethodImpl(removeFunc ?? throw new ArgumentNullException(nameof(removeFunc)), declaringType);
 
 				public override string Name => _name;
-				public override Type EventHandlerType => _eventType;
+				public override Type EventHandlerType
+					=> _addMethod.GetParameters() is [{ ParameterType: var type }] && typeof(Delegate).IsAssignableFrom(type)
+						? type
+						: typeof(EventHandler);
 				public override Type DeclaringType => _declaringType;
 				public override Type ReflectedType => _declaringType;
 				public override EventAttributes Attributes => EventAttributes.None;
@@ -647,8 +649,7 @@ class PythonContext(ScriptEngine engine, Lock syncRoot) : Disposable, ICompilerC
 						if (!_ops.TryGetMember(_pythonType, _eventRemovePrefix + name, true, out var r) || r is not PythonFunction removeFunc)
 							return null;
 
-						var eventType = ((addFunc.__annotations__.TryGetValue("handler") as PythonType)?.GetUnderlyingSystemType()) ?? typeof(EventHandler);
-						return new EventImpl(name, eventType, addFunc, removeFunc, this);
+						return new EventImpl(name, addFunc, removeFunc, this);
 					})
 					.Where(e => e is not null)
 					;

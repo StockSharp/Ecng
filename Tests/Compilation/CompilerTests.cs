@@ -1344,6 +1344,45 @@ class AnalyticsScript_{i}:
 		AreEqual(5, result.To<int>());
 	}
 
+	[TestMethod]
+	public void PythonEventWithoutAnnotationUsesEventHandler()
+	{
+		var type = CompilePythonType("class Changes:\n    def add_Changed(self, h): pass\n    def remove_Changed(self, h): pass\n", "Changes");
+		type.GetEvent("Changed").EventHandlerType.AssertEqual(typeof(EventHandler));
+	}
+
+	[TestMethod]
+	[DataRow("handler")]
+	[DataRow("h")]
+	public void PythonEventUsesTheAnnotatedDelegateRegardlessOfParameterName(string parameter)
+	{
+		var type = CompilePythonType($"""
+			from System import Action, Decimal
+			class Prices:
+			    def __init__(self):
+			        self.subscribers = []
+			    def add_Price(self, {parameter}: Action[Decimal]):
+			        self.subscribers.append({parameter})
+			    def remove_Price(self, callback):
+			        self.subscribers.remove(callback)
+			    def publish(self, value):
+			        for callback in self.subscribers:
+			            callback(value)
+			""", "Prices");
+
+		var instance = ((ITypeConstructor)type).CreateInstance([]);
+		var price = type.GetEvent("Price");
+		price.EventHandlerType.AssertEqual(typeof(Action<decimal>));
+		var received = new List<decimal>();
+		Action<decimal> handler = received.Add;
+		price.AddEventHandler(instance, handler);
+		var publish = type.GetMethod("publish");
+		publish.Invoke(instance, [1.25m]);
+		price.RemoveEventHandler(instance, handler);
+		publish.Invoke(instance, [2.50m]);
+		received.Single().AssertEqual(1.25m);
+	}
+
 	/// <summary>
 	/// Regression test for PythonContext GetEvents: ensures a class exposing an ordinary add_item
 	/// method (no remove_item) reflects its events without throwing, and the add_item method stays
