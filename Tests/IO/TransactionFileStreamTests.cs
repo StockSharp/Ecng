@@ -704,6 +704,62 @@ public class TransactionFileStreamTests : BaseTestClass
 		ReadAllText(fs, target).AssertEqual("newdata");
 	}
 
+	[TestMethod]
+	public async Task CsvWriter_ReplacesTheFileAfterAnActualReaderReleasesIt()
+	{
+		var (fs, root) = Config.CreateFs(nameof(LocalFileSystem));
+		var target = NewFilePath(root, "security.csv");
+		using var file = CreateTfs(fs, target, FileMode.Create);
+		using var writer = new CsvFileWriter(file, new UTF8Encoding(false)) { LineSeparator = "\n" };
+		await writer.WriteRowAsync(["FIRST@TEST"], CancellationToken);
+		await writer.CommitAsync(CancellationToken);
+
+		using (var reader = fs.Open(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			await writer.WriteRowAsync(["SECOND@TEST"], CancellationToken);
+			// Windows denies replacement without FileShare.Delete. Unix keeps an open reader on the old inode.
+			if (OperatingSystem.IsWindows())
+				await ThrowsAsync<IOException>(async () => await writer.CommitAsync(CancellationToken));
+			else
+				await writer.CommitAsync(CancellationToken);
+
+			using var text = new StreamReader(reader);
+			(await text.ReadToEndAsync(CancellationToken)).AssertEqual("FIRST@TEST\n");
+		}
+
+		await writer.WriteRowAsync(["THIRD@TEST"], CancellationToken);
+		await writer.CommitAsync(CancellationToken);
+		ReadAllText(fs, target).AssertEqual("FIRST@TEST\nSECOND@TEST\nTHIRD@TEST\n");
+	}
+
+	[TestMethod]
+	[DataRow(nameof(LocalFileSystem))]
+	[DataRow(nameof(MemoryFileSystem))]
+	public async Task FailedReplacement_CsvWriterCanAppendAndRetry(string fsType)
+	{
+		var (fs, root) = Config.CreateFs(fsType);
+		var target = NewFilePath(root);
+		var faulty = new FaultyFileSystem(fs);
+		using var stream = CreateTfs(faulty, target, FileMode.Create);
+		using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+		writer.Write("first,");
+		writer.Flush();
+		await stream.CommitAsync(CancellationToken);
+
+		faulty.OnMoveFile = _ => new IOException("Sharing violation");
+		writer.Write("second,");
+		writer.Flush();
+		await ThrowsAsync<IOException>(async () => await stream.CommitAsync(CancellationToken));
+		ReadAllText(fs, target).AssertEqual("first,");
+
+		writer.Write("third,");
+		await writer.FlushAsync(CancellationToken);
+		await ThrowsAsync<IOException>(async () => await stream.CommitAsync(CancellationToken));
+		faulty.OnMoveFile = null;
+		await stream.CommitAsync(CancellationToken);
+		ReadAllText(fs, target).AssertEqual("first,second,third,");
+	}
+
 	/// <summary>
 	/// When MoveFile fails in Commit, written data should be preserved in .tmp for recovery.
 	/// </summary>
@@ -760,6 +816,9 @@ public class TransactionFileStreamTests : BaseTestClass
 		tfs.Write("test".UTF8(), 0, 4);
 
 		try { tfs.Commit(); } catch (IOException) { }
+
+		// Disposing a StreamWriter flushes the stream even if its buffer is empty.
+		tfs.Flush();
 
 		// Dispose should not throw after failed Commit
 		tfs.Dispose();

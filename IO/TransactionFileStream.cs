@@ -27,6 +27,7 @@ public class TransactionFileStream : Stream, ICommitable, IAsyncCommitable
 	private Stream _temp;
 	private bool _disposed;
 	private bool _everCommitted;
+	private bool _replacementPending;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TransactionFileStream"/> class.
@@ -132,8 +133,17 @@ public class TransactionFileStream : Stream, ICommitable, IAsyncCommitable
 	{
 		get
 		{
-			if (_disposed || _temp is null)
-				throw new ObjectDisposedException(nameof(TransactionFileStream));
+			ObjectDisposedException.ThrowIf(_disposed, this);
+
+			// A rejected rename leaves the complete transaction on disk, including uncommitted rows.
+			// Reopen on demand so the original I/O error reaches the caller unchanged.
+			if (_temp is null)
+			{
+				if (!_replacementPending || !_fs.FileExists(_nameTemp))
+					throw new IOException($"Missing transaction file '{_nameTemp}'.");
+
+				_temp = _fs.OpenWrite(_nameTemp, append: true);
+			}
 
 			return _temp;
 		}
@@ -171,14 +181,14 @@ public class TransactionFileStream : Stream, ICommitable, IAsyncCommitable
 		// to maintain transaction integrity
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (_disposed)
-			throw new ObjectDisposedException(nameof(TransactionFileStream));
-
-		await _temp.FlushAsync(CancellationToken.None).NoWait();
-		_temp.Dispose();
+		var temp = Temp;
+		await temp.FlushAsync(CancellationToken.None).NoWait();
+		temp.Dispose();
 		_temp = null;
 
+		_replacementPending = true;
 		_fs.MoveFile(_nameTemp, _name, overwrite: true);
+		_replacementPending = false;
 		_everCommitted = true;
 
 		// Reopen temp with committed data for continued appending
@@ -217,9 +227,8 @@ public class TransactionFileStream : Stream, ICommitable, IAsyncCommitable
 
 			temp?.Dispose();
 
-			// Only delete temp file if we had an active stream
-			// If temp was null, Commit() failed mid-way - preserve .tmp for recovery
-			if (temp != null)
+			// A writer can reopen the pending transaction even during its final flush.
+			if (temp != null && !_replacementPending)
 				TryDeleteTempFile();
 		}
 
@@ -291,7 +300,7 @@ public class TransactionFileStream : Stream, ICommitable, IAsyncCommitable
 	/// <summary>
 	/// Gets a value indicating whether the underlying temporary file stream supports writing.
 	/// </summary>
-	public override bool CanWrite => !_disposed && _temp?.CanWrite == true;
+	public override bool CanWrite => !_disposed && (_temp?.CanWrite ?? _replacementPending);
 
 	/// <summary>
 	/// Gets the length in bytes of the underlying temporary file stream.
