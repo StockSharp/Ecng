@@ -811,6 +811,20 @@ class AnalyticsScript_{i}:
 	}
 
 	[TestMethod]
+	public async Task FSharpLibraryHasNoEntryPoint()
+	{
+		ICompiler compiler = new FSharpCompiler();
+		const string source = "namespace Indicators\ntype Range() =\n    member _.Size = 1M";
+		var result = await compiler.Compile("Indicators", [source], [_coreLibPath], _fs, CancellationToken);
+
+		using var context = compiler.CreateContext();
+		var assembly = result.GetAssembly(context);
+		assembly.AssertNotNull();
+		assembly.EntryPoint.AssertNull();
+		result.Errors.Any(error => error.Type == CompilationErrorTypes.Warning).AssertFalse();
+	}
+
+	[TestMethod]
 	public async Task FSharpCompileError()
 	{
 		// TODO: F# compiler is not available on non-Windows platforms.

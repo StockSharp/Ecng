@@ -281,7 +281,8 @@ public class FSharpCompiler : ICompiler
 		using var stream = new MemoryStream();
 		using var __ = new FileSystemContext(projectDict, stream);
 
-		var (diagnostic, errorCode) = await FSharpAsync.StartAsTask(_checker.Compile(projectOptions, default), default, cancellationToken);
+		// Compile skips argv[0] as the compiler name. Keep --target:library in the options.
+		var (diagnostic, errorCode) = await FSharpAsync.StartAsTask(_checker.Compile(["fsc", .. projectOptions], default), default, cancellationToken);
 
 		foreach (var diag in diagnostic)
 		{
