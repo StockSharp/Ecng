@@ -4,11 +4,10 @@ using Markdig;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 
 /// <summary>
-/// Removes event-handler properties ("on*") that generic attributes put on any node, so untrusted markdown
-/// cannot attach script through "{onclick=...}". Runs on every document the pipeline parses, including the
-/// inner content a styled inline renders on its own.
+/// Restricts links, embedded pages and attributes in untrusted markdown, including nested styled text.
 /// </summary>
 public class NoEventAttributesExtension : IMarkdownExtension
 {
@@ -30,8 +29,15 @@ public class NoEventAttributesExtension : IMarkdownExtension
 	{
 		foreach (var node in document.Descendants())
 		{
+			if (node is IframeBlock frame)
+				frame.IsSandboxed = true;
+
+			if (node is LinkInline link && !UrlHelper.IsSafeLink(link.Url))
+				link.Url = string.Empty;
+
 			if (node.TryGetAttributes()?.Properties is { Count: > 0 } properties)
-				properties.RemoveAll(p => p.Key.StartsWithIgnoreCase("on"));
+				properties.RemoveAll(p => p.Key.StartsWithIgnoreCase("on") || p.Key.EqualsIgnoreCase("href") ||
+					p.Key.EqualsIgnoreCase("src") || p.Key.EqualsIgnoreCase("srcdoc") || p.Key.EqualsIgnoreCase("data-video"));
 		}
 	}
 }

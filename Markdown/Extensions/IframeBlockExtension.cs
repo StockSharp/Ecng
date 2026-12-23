@@ -27,6 +27,13 @@ public class IframeBlock : LeafBlock
 	/// </summary>
 	public int? Height { get; set; }
 
+	internal bool IsSandboxed { get; set; }
+
+	internal bool HasValidUrl =>
+		Uri.TryCreate(Url, UriKind.Absolute, out var address) &&
+		address.IsWellFormedOriginalString() && address.UserInfo.Length == 0 &&
+		(address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp);
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="IframeBlock"/> class.
 	/// </summary>
@@ -116,29 +123,37 @@ public class IframeBlockRenderer : HtmlObjectRenderer<IframeBlock>
 		"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg>";
 
 	private static readonly Regex _youTubeId = new(
-		@"(?:youtube\.com/(?:embed/|watch\?(?:.*&)?v=)|youtu\.be/)(?<id>[\w-]{6,})",
+		@"^https?://(?:(?:www\.|m\.)?youtube\.com/(?:embed/|watch\?(?:.*&)?v=)|youtu\.be/)(?<id>[\w-]{6,})",
 		RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 	private static readonly Regex _vimeoId = new(
-		@"vimeo\.com/(?:video/)?(?<id>\d+)",
+		@"^https?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(?<id>\d+)",
 		RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 	private static readonly Regex _rutubeId = new(
-		@"rutube\.ru/(?:play/embed/|video/)(?<id>[\w-]+)",
+		@"^https?://(?:www\.)?rutube\.ru/(?:play/embed/|video/)(?<id>[\w-]+)",
 		RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 	private static readonly Regex _vkVideo = new(
-		@"(?:vk\.com|vkvideo\.ru)/video_ext\.php\?",
+		@"^https://(?:vk\.com|vkvideo\.ru)/video_ext\.php\?",
 		RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 	/// <inheritdoc />
 	protected override void Write(HtmlRenderer renderer, IframeBlock obj)
 	{
+		if (!obj.HasValidUrl)
+			return;
+
 		var player = TryGetPlayer(obj.Url);
 
 		if (player is null)
 		{
-			renderer.Write($"<iframe src=\"{obj.Url}\"");
+			renderer.Write("<iframe src=\"");
+			renderer.WriteEscape(obj.Url);
+			renderer.Write('"');
+
+			if (obj.IsSandboxed)
+				renderer.Write(" sandbox=\"\" referrerpolicy=\"no-referrer\"");
 
 			if (obj.Width is not null)
 				renderer.Write($" width=\"{obj.Width}\"");

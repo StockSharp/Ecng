@@ -127,6 +127,13 @@ public class MarkdownProjectorTests : BaseTestClass
 	}
 
 	[TestMethod]
+	public void Embed_UnsafeAddressDoesNotReachTheReader()
+	{
+		var doc = Project("::iframe{url=data:text/plain,example}");
+		doc.Blocks.OfType<MdEmbed>().Any().AssertFalse();
+	}
+
+	[TestMethod]
 	public void Embed_ReachesTheReaderAsAnAddress()
 	{
 		// A desktop host embeds no web pages, but dropping the block would erase what the author put there

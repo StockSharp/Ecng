@@ -7,6 +7,18 @@ static class UrlHelper
 {
 	private static readonly Regex _entityReference = new(@"^@(user|product_name|product|topic|message|page|file)\((\d+)\)$", RegexOptions.Compiled);
 
+	/// <summary>Allows relative links and the schemes used by web pages, mail and phone links.</summary>
+	public static bool IsSafeLink(string url)
+	{
+		if (url.IsEmpty())
+			return true;
+
+		var separator = url.AsSpan().IndexOfAny(":/?#");
+		return separator < 0 || url[separator] != ':' ||
+			url.StartsWithIgnoreCase("https://") || url.StartsWithIgnoreCase("http://") ||
+			url.StartsWithIgnoreCase("mailto:") || url.StartsWithIgnoreCase("tel:");
+	}
+
 	/// <summary>
 	/// Where an "@type(id)" reference written as a link's address points: null when the address is no such
 	/// reference, empty when it is one that did not resolve.

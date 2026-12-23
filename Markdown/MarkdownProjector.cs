@@ -101,6 +101,9 @@ public static class MarkdownProjector
 			// nothing: dropping the block would erase content the author put there with no trace of why.
 			case IframeBlock iframe:
 			{
+				if (!iframe.HasValidUrl)
+					return [];
+
 				// Except when the page being embedded is a video, which is how a product card carries one.
 				// Read as a bare frame it becomes a line of address text where the author put a player.
 				if (!VideoThumbnail.For(iframe.Url).IsEmpty())

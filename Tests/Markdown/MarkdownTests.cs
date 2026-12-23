@@ -1466,6 +1466,80 @@ public class MarkdownTests : BaseTestClass
 	}
 
 	[TestMethod]
+	[DataRow("https://example.org/a\"data-test=\"b")]
+	[DataRow("data:text/plain,example")]
+	[DataRow("javascript:ignored")]
+	[DataRow("//example.org/embed")]
+	public void IframeBlock_RejectsInvalidAddresses(string url)
+	{
+		foreach (var allowHtml in new[] { false, true })
+		{
+			var html = ToHtml($"::iframe{{url={url}}}", allowHtml);
+			html.Contains("<iframe").AssertFalse(html);
+			html.Contains("data-video=").AssertFalse(html);
+		}
+	}
+
+	[TestMethod]
+	public void IframeBlock_IsolatesUntrustedPages()
+	{
+		const string url = "https://example.org/embed?a=1&b=2";
+		var source = $"::iframe{{url={url} width=640 height=390}}";
+		var html = ToHtml(source);
+
+		html.Contains("src=\"https://example.org/embed?a=1&amp;b=2\"").AssertTrue(html);
+		html.Contains("sandbox=\"\"").AssertTrue(html);
+		html.Contains("width=\"640\" height=\"390\"").AssertTrue(html);
+		ToHtml(source, allowHtml: true).Contains("sandbox").AssertFalse();
+		ToHtml("::iframe{url=/file/7/picture.svg}").Contains("<iframe").AssertFalse();
+	}
+
+	[TestMethod]
+	[DataRow("https://example.org/vk.com/video_ext.php?id=12")]
+	[DataRow("https://notvk.com/video_ext.php?id=12")]
+	[DataRow("https://example.org/https://youtube.com/embed/abcdef")]
+	public void IframeBlock_PlayerRequiresTheVideoHost(string url)
+	{
+		var html = ToHtml($"::iframe{{url={url}}}");
+		html.Contains("data-video=").AssertFalse(html);
+	}
+
+	[TestMethod]
+	public void UntrustedMarkdown_KeepsOnlySafeLinkAndImageTargets()
+	{
+		var html = ToHtml("[label](javascript:ignored) ![photo](data:text/plain,example) [docs](/help/) [mail](mailto:a@example.com)");
+		html.Contains("javascript:").AssertFalse(html);
+		html.Contains("data:text").AssertFalse(html);
+		html.Contains("href=\"/help/\"").AssertTrue(html);
+		html.Contains("href=\"mailto:a@example.com\"").AssertTrue(html);
+	}
+
+	[TestMethod]
+	public void UntrustedMarkdown_IgnoresAddressOverridesIncludingNestedLinks()
+	{
+		var html = ToHtml("## Title {data-video=other srcdoc=other}\n\n:[[link](/help/){href=other}]{color=red}\n\n![image](/photo.png){src=other}");
+		html.Contains("other").AssertFalse(html);
+		html.Contains("href=\"/help/\"").AssertTrue(html);
+		html.Contains("src=\"/photo.png\"").AssertTrue(html);
+	}
+
+	[TestMethod]
+	public void ResolvedReferences_EncodeNamesDescriptionsAndAddresses()
+	{
+		var parsed = _formatter.Parse("@user(123) [file](7) ![image](7)", false);
+		var data = ResolveTestData(parsed);
+		data.Entities["user"][123] = new() { Name = "<Guest>", Description = "A \"quote\"", Url = "/profile/?a=1&b=2" };
+		data.Files[7] = new() { Url = "/file/7/a&b" };
+
+		var html = _formatter.Render(parsed, data);
+		html.Contains("title=\"A &quot;quote&quot;\"").AssertTrue(html);
+		html.Contains(">&lt;Guest&gt;</a>").AssertTrue(html);
+		html.Contains("href=\"/profile/?a=1&amp;b=2\"").AssertTrue(html);
+		html.Contains("href=\"/file/7/a&amp;b\"").AssertTrue(html);
+		html.Contains("src=\"/file/7/a&amp;b\"").AssertTrue(html);
+	}
+
+	[TestMethod]
 	public void CleanText_IframeBlock()
 	{
 		var plain = _formatter.Clean("Some text\n\n::iframe{url=https://youtube.com/embed/abc width=640 height=390}\n\nmore text");

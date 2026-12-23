@@ -550,7 +550,7 @@ public class Md2HtmlFormatter
 			if (!files.TryGetValue(fileId, out var data) || data.Url.IsEmpty())
 				return match.Value;
 
-			var url = ResolveVirtualPath(data.Url);
+			var url = EncodeLink(data.Url);
 			var before = match.Groups[1].Value;
 			var after = match.Groups[3].Value;
 			var selfClose = match.Groups[4].Value;
@@ -570,7 +570,7 @@ public class Md2HtmlFormatter
 			if (!files.TryGetValue(fileId, out var data) || data.Url.IsEmpty())
 				return match.Value;
 
-			var url = ResolveVirtualPath(data.Url);
+			var url = EncodeLink(data.Url);
 			var before = match.Groups[1].Value;
 			var after = match.Groups[3].Value;
 			return $"<a {before}href=\"{url}\"{after}>";
@@ -587,9 +587,9 @@ public class Md2HtmlFormatter
 			if (url is null)
 				return match.Value;
 
-			return url.IsEmpty()
+			return url.IsEmpty() || !UrlHelper.IsSafeLink(url)
 				? match.Groups[4].Value
-				: $"<a {match.Groups[1].Value}href=\"{url}\"{match.Groups[3].Value}>{match.Groups[4].Value}</a>";
+				: $"<a {match.Groups[1].Value}href=\"{WebUtility.HtmlEncode(url)}\"{match.Groups[3].Value}>{match.Groups[4].Value}</a>";
 		});
 
 	private static string ConvertSpoilers(string html)
@@ -629,10 +629,10 @@ public class Md2HtmlFormatter
 			if (entityType == ProductNameEntity)
 				return WebUtility.HtmlEncode(data.Name ?? string.Empty);
 
-			var url = ResolveVirtualPath(data.Url);
+			var url = EncodeLink(data.Url);
 			return url.IsEmpty()
-				? data.Name ?? entityType
-				: $"<a href=\"{url}\" title=\"{data.Description}\">{data.Name}</a>";
+				? WebUtility.HtmlEncode(data.Name ?? entityType)
+				: $"<a href=\"{url}\" title=\"{WebUtility.HtmlEncode(data.Description)}\">{WebUtility.HtmlEncode(data.Name)}</a>";
 		});
 	}
 
@@ -742,6 +742,6 @@ public class Md2HtmlFormatter
 
 	#endregion
 
-	private static string ResolveVirtualPath(string url)
-		=> UrlHelper.ResolveVirtualPath(url);
+	private static string EncodeLink(string url)
+		=> UrlHelper.IsSafeLink(url) ? WebUtility.HtmlEncode(UrlHelper.ResolveVirtualPath(url)) : string.Empty;
 }
