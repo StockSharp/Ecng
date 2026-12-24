@@ -741,6 +741,76 @@ public class WebSocketClientTests : BaseTestClass
 		await ThrowsExactlyAsync<OperationCanceledException>(async () => await client.ConnectAsync(cts.Token));
 		client.IsConnected.AssertFalse();
 	}
+
+	[TestMethod]
+	[DataRow(false, false)]
+	[DataRow(true, false)]
+	[DataRow(true, true)]
+	[Timeout(30000, CooperativeCancellation = true)]
+	public async Task StoppingDuringHandshakeIsNotAReconnectFailure(bool manual, bool reconnect)
+	{
+		await using var server = await LocalWebSocketEchoServer.StartAsync(CancellationToken);
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+		var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var errors = new ConcurrentQueue<string>();
+		var states = new ConcurrentQueue<ConnectionStates>();
+
+		using var client = new WebSocketClient(server.Url,
+			(state, _) =>
+			{
+				states.Enqueue(state);
+				if (state is ConnectionStates.Disconnected or ConnectionStates.Failed)
+					disconnected.TrySetResult();
+
+				return default;
+			},
+			(error, _) => { errors.Enqueue(error.Message); return default; },
+			(_, _, _) => default, Log("INFO"),
+			(format, arg) => errors.Enqueue(format.Put(arg)), null);
+
+		client.ReconnectAttempts = 1;
+		client.PostConnect += async (retry, token) =>
+		{
+			if (retry != reconnect)
+				return;
+
+			entered.TrySetResult();
+			await Task.Delay(Timeout.InfiniteTimeSpan, token);
+		};
+
+		var pending = client.ConnectAsync(stop.Token).AsTask();
+		if (reconnect)
+		{
+			await pending;
+			client.Abort();
+		}
+
+		await entered.Task.WaitAsync(CancellationToken);
+		// The initial socket was deliberately aborted to force a reconnect.
+		errors.Clear();
+
+		if (manual)
+			await client.DisconnectAsync(CancellationToken);
+		else
+			stop.Cancel();
+
+		if (reconnect)
+			await disconnected.Task.WaitAsync(CancellationToken);
+		else
+		{
+			try { await pending; }
+			catch (OperationCanceledException) { }
+
+			pending.IsCanceled.AssertTrue();
+		}
+
+		client.IsConnected.AssertFalse();
+		errors.IsEmpty.AssertTrue(string.Join(", ", errors));
+		states.Count(s => s == ConnectionStates.Disconnected).AssertEqual(1);
+		client.State.AssertEqual(ConnectionStates.Disconnected);
+	}
+
 	[TestMethod]
 	[Timeout(60000, CooperativeCancellation = true)]
 	public async Task Disconnect_Prevents_Sending()

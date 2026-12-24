@@ -228,9 +228,15 @@ public class WebSocketClient : Disposable, IConnection
 		}
 		catch
 		{
-			_source = null;
+			var cancelled = cancellationToken.IsCancellationRequested || source.IsCancellationRequested;
+			Interlocked.CompareExchange(ref _source, null, source);
 			_disconnectionStates.Remove(source);
 			source.Dispose();
+
+			// A handshake has no receive loop yet to report the final state.
+			if (cancelled)
+				await RaiseStateChangedAsync(ConnectionStates.Disconnected, default).NoWait();
+
 			throw;
 		}
 	}
@@ -265,21 +271,25 @@ public class WebSocketClient : Disposable, IConnection
 			var ws = new ClientWebSocket();
 			_ws = ws;
 
-			Init?.Invoke(ws);
-
-			await InitAsync.InvokeAsync(ws, token).NoWait();
-
 			try
 			{
+				Init?.Invoke(ws);
+				await InitAsync.InvokeAsync(ws, token).NoWait();
+
 				_infoLog("Connecting to {0}...", _url);
 				await ws.ConnectAsync(_url, token).NoWait();
 
 				await PostConnect.InvokeAsync(reconnect, token).NoWait();
+				token.ThrowIfCancellationRequested();
 
 				break;
 			}
 			catch
 			{
+				Interlocked.CompareExchange(ref _ws, null, ws);
+				ws.Dispose();
+				token.ThrowIfCancellationRequested();
+
 				// An attempt that is followed by another one is not a failure to report: an endpoint that
 				// went away would otherwise file an error on every retry, for as long as it stays away.
 				if (attempts > 0 || attempts == -1)
@@ -291,8 +301,6 @@ public class WebSocketClient : Disposable, IConnection
 
 				_errorLog("Reconnect failed, no attempts left ({0}).", _url);
 
-				try { _ws?.Dispose(); } catch { }
-				_ws = null;
 				throw;
 			}
 		}
@@ -589,9 +597,9 @@ public class WebSocketClient : Disposable, IConnection
 					}
 				}
 
-				// Terminal transition: raise with None so the dead connection token does not mask
-				// the Failed notification.
-				await RaiseStateChangedAsync(ConnectionStates.Failed, default).NoWait();
+				// Disconnect may have arrived while opening the replacement socket.
+				var stopped = _disconnectionStates.TryGetAndRemove2(source) == true;
+				await RaiseStateChangedAsync(stopped ? ConnectionStates.Disconnected : ConnectionStates.Failed, default).NoWait();
 
 				if (ReferenceEquals(_source, source))
 					_source = null;
