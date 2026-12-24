@@ -1458,11 +1458,15 @@ public class MarkdownTests : BaseTestClass
 	}
 
 	[TestMethod]
-	public void IframeBlock_DefaultSize()
+	[DataRow("https://example.com/embed")]
+	[DataRow("http://example.com/embed")]
+	public void IframeBlock_DefaultSize(string url)
 	{
-		var html = ToHtml("::iframe{url=https://example.com/embed}");
+		var source = $"::iframe{{url={url}}}";
+		IsFalse(_formatter.HasInvalidIframe(source));
+		var html = ToHtml(source);
 		html.Contains("<iframe").AssertTrue($"Expected iframe tag, got: {html}");
-		html.Contains("src=\"https://example.com/embed\"").AssertTrue($"Expected src, got: {html}");
+		html.Contains($"src=\"{url}\"").AssertTrue($"Expected src, got: {html}");
 	}
 
 	[TestMethod]
@@ -1470,15 +1474,28 @@ public class MarkdownTests : BaseTestClass
 	[DataRow("data:text/plain,example")]
 	[DataRow("javascript:ignored")]
 	[DataRow("//example.org/embed")]
+	[DataRow("https://user@example.org/embed")]
 	public void IframeBlock_RejectsInvalidAddresses(string url)
 	{
+		var source = $"::iframe{{url={url}}}";
+		IsTrue(_formatter.HasInvalidIframe(source));
+
 		foreach (var allowHtml in new[] { false, true })
 		{
-			var html = ToHtml($"::iframe{{url={url}}}", allowHtml);
+			var html = ToHtml(source, allowHtml);
 			html.Contains("<iframe").AssertFalse(html);
 			html.Contains("data-video=").AssertFalse(html);
 		}
 	}
+
+	[TestMethod]
+	[DataRow(null, false)]
+	[DataRow("Plain text", false)]
+	[DataRow("Example: `::iframe{url=invalid}`", false)]
+	[DataRow("~~~\n::iframe{url=invalid}\n~~~", false)]
+	[DataRow("::iframe{url=https://example.org/}\n\n> ::iframe{url=invalid}", true)]
+	public void IframeBlock_ValidationOnlyInspectsParsedEmbeds(string source, bool expected)
+		=> AreEqual(expected, _formatter.HasInvalidIframe(source));
 
 	[TestMethod]
 	public void IframeBlock_IsolatesUntrustedPages()

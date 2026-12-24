@@ -134,6 +134,15 @@ public class Md2HtmlFormatter
 		=> allowHtml ? _pipeline : _safePipeline;
 
 	/// <summary>
+	/// Checks whether untrusted Markdown contains an iframe whose address the renderer rejects.
+	/// </summary>
+	/// <param name="text">Markdown source text.</param>
+	/// <returns><see langword="true"/> for an invalid embed. Examples inside code blocks are ignored.</returns>
+	public bool HasInvalidIframe(string text)
+		=> text?.Contains("::iframe{", StringComparison.Ordinal) == true
+			&& Parse(text, allowHtml: false).Document.Descendants<IframeBlock>().Any(frame => !frame.HasValidUrl);
+
+	/// <summary>
 	/// Parses the markdown text and collects every external reference it makes.
 	/// </summary>
 	/// <param name="text">Markdown source text.</param>
