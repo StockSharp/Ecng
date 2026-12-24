@@ -215,6 +215,28 @@ public class QueryableExtensionsTests : BaseTestClass
 	private static IQueryable<T> AsTestQueryable<T>(IEnumerable<T> source) => new TestAsyncQueryable<T>(source);
 
 	[TestMethod]
+	public void OrderBy_RejectsInvalidPropertyPaths()
+	{
+		var query = new[] { "ab", "c" }.AsQueryable();
+		Throws<ArgumentNullException>(() => query.OrderBy(null, false)).ParamName.AssertEqual("propertyName");
+		Throws<ArgumentException>(() => query.OrderBy("", false)).ParamName.AssertEqual("propertyName");
+		Throws<ArgumentException>(() => query.OrderByDescending("Missing", true)).ParamName.AssertEqual("propertyName");
+
+		var ordered = query.OrderBy("Length", false);
+		Throws<ArgumentException>(() => ordered.ThenBy("Length.Missing", true)).ParamName.AssertEqual("propertyName");
+		Throws<ArgumentException>(() => ordered.ThenByDescending("Length.", false)).ParamName.AssertEqual("propertyName");
+	}
+
+	[TestMethod]
+	public void OrderBy_NestedPropertyHonorsCaseAndSecondaryOrder()
+	{
+		var query = new[] { "ba", "ab", "z" }.AsQueryable().Select(text => new { Text = text });
+		var ordered = query.OrderBy("text.length", true).ThenBy("Text", false);
+		ordered.Select(item => item.Text).ToArray().AssertEqual(new[] { "z", "ab", "ba" });
+		Throws<ArgumentException>(() => query.OrderBy("text.length", false));
+	}
+
+	[TestMethod]
 	public async Task FirstOrDefaultAsync_Empty_ReturnsDefault()
 	{
 		var query = AsTestQueryable(Array.Empty<int>());

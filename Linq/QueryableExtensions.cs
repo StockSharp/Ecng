@@ -104,6 +104,8 @@ public static class QueryableExtensions
 	// https://stackoverflow.com/a/233505
 	private static IOrderedQueryable<T> ApplyOrder<T>(this IQueryable<T> source, string propertyName, bool ignoreCase, string methodName)
 	{
+		ArgumentException.ThrowIfNullOrEmpty(propertyName);
+
 		var type = typeof(T);
 		var arg = Expression.Parameter(type, "x");
 
@@ -117,7 +119,7 @@ public static class QueryableExtensions
 		foreach (var prop in propertyName.Split('.'))
 		{
 			var pi = type.GetProperty(prop, flags) ??
-				throw new InvalidOperationException($"Type '{type}' doesn't contain property '{prop}'.");
+				throw new ArgumentException("Unknown sort property.", nameof(propertyName));
 
 			expr = Expression.Property(expr, pi);
 			type = pi.PropertyType;
