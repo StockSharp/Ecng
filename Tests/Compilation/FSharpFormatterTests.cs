@@ -25,6 +25,29 @@ public class FSharpFormatterTests : BaseTestClass
 	}
 
 	[TestMethod]
+	public async Task ConcurrentDocumentAndSelectionKeepTheirOwnRanges()
+	{
+		const string first = "let a=1\n";
+		const string second = "let b=2";
+		const string text = first + second;
+		var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		async Task<string> FormatOnStartAsync(int offset)
+		{
+			await start.Task;
+			return await FormatAsync(text, offset, text.Length - offset);
+		}
+
+		var document = FormatOnStartAsync(0);
+		var selection = FormatOnStartAsync(first.Length);
+		start.SetResult();
+
+		var results = await Task.WhenAll(document, selection);
+		AreEqual("let a = 1\nlet b = 2\n", results[0]);
+		AreEqual(first + "let b = 2", results[1]);
+	}
+
+	[TestMethod]
 	[DataRow("let mid bid ask=(bid+ask)/2m", "let mid bid ask = (bid + ask) / 2m")]
 	[DataRow("let pnl=trades|>List.sumBy(fun t->t.Price*t.Size)", "let pnl = trades |> List.sumBy (fun t -> t.Price * t.Size)")]
 	[DataRow("let f xs=xs|>List.filter(fun x->x>0)|>List.map(fun x->x*x)", "let f xs =\n    xs |> List.filter (fun x -> x > 0) |> List.map (fun x -> x * x)")]

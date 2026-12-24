@@ -13,6 +13,14 @@ using Microsoft.FSharp.Control;
 /// <summary>Formats F# documents and selections with Fantomas.</summary>
 public sealed class FSharpFormatter : ICodeFormatter
 {
+	private const string _fileName = "Document.fsx";
+
+	static FSharpFormatter()
+	{
+		// Initialize the FCS file table before selection ranges and the parser can race on first use.
+		_ = CodeFormatter.MakeRange(_fileName, 1, 0, 1, 0);
+	}
+
 	/// <inheritdoc />
 	public async ValueTask<IReadOnlyList<CodeChange>> FormatAsync(string text, int offset, int length, bool spaces, int tabSize, CancellationToken cancellationToken)
 	{
@@ -38,7 +46,7 @@ public sealed class FSharpFormatter : ICodeFormatter
 				var source = SourceText.From(text);
 				var start = source.Lines.GetLinePosition(span.End - selected.TrimStart().Length);
 				var end = source.Lines.GetLinePosition(span.Start + selected.TrimEnd().Length);
-				var selection = CodeFormatter.MakeRange("Document.fsx", start.Line + 1, start.Character, end.Line + 1, end.Character);
+				var selection = CodeFormatter.MakeRange(_fileName, start.Line + 1, start.Character, end.Line + 1, end.Character);
 				var (code, range) = await FSharpAsync.StartAsTask(CodeFormatter.FormatSelectionAsync(false, text, selection), null, cancellationToken).ConfigureAwait(false);
 				var from = source.Lines[range.StartLine - 1].Start + range.StartColumn;
 				span = new(from, source.Lines[range.EndLine - 1].Start + range.EndColumn - from);
