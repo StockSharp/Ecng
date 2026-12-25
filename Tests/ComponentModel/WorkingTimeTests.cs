@@ -453,6 +453,37 @@ public class WorkingTimeTests : BaseTestClass
 	}
 
 	[TestMethod]
+	public void SessionEndpointsSurviveStorageForDatesAndWeekdays()
+	{
+		var day = new DateTime(2026, 1, 1);
+		var session = new Range<TimeSpan>(TimeSpan.FromHours(9), new TimeSpan(18, 59, 59));
+		var shortened = new Range<TimeSpan>(TimeSpan.FromHours(10), new TimeSpan(13, 59, 59));
+		var periods = new List<WorkingTimePeriod>
+		{
+			new()
+			{
+				Till = day.AddYears(1),
+				Times = [session],
+				SpecialDays = { [DayOfWeek.Friday] = [shortened] },
+			},
+		};
+
+		var restored = periods.EncodeToString().DecodeToPeriods().Single();
+		restored.Times.Single().Max.AssertEqual(session.Max);
+		restored.SpecialDays[DayOfWeek.Friday].Single().Max.AssertEqual(shortened.Max);
+
+		var dates = new Dictionary<DateTime, Range<TimeSpan>[]> { [day] = [shortened] };
+		dates.EncodeToString().DecodeToSpecialDays()[day].Single().Max.AssertEqual(shortened.Max);
+	}
+
+	[TestMethod]
+	public void WholeMinuteSessionsRetainTheirStoredRepresentation()
+	{
+		const string old = "20261231=09:00-18:59=Friday:10:00-13:59";
+		old.DecodeToPeriods().EncodeToString().AssertEqual(old);
+	}
+
+	[TestMethod]
 	public void EncodeDecode_Empty_Roundtrip()
 	{
 		var periods = new List<WorkingTimePeriod>();
@@ -546,6 +577,27 @@ public class WorkingTimeTests : BaseTestClass
 		var period = wt.GetPeriod(new DateTime(2025, 3, 1));
 		period.AssertNotNull();
 		period.Till.AssertEqual(new DateTime(2025, 6, 1));
+	}
+
+	[TestMethod]
+	public void GetPeriod_IncludesTheEntireLastDay()
+	{
+		var lastDay = new DateTime(2026, 12, 31);
+		var first = new WorkingTimePeriod { Till = lastDay };
+		var second = new WorkingTimePeriod { Till = lastDay.AddYears(1) };
+		var hours = new WorkingTime
+		{
+			IsEnabled = true,
+			Periods = [first, second],
+			SpecialDays = { [lastDay] = [new Range<TimeSpan>(TimeSpan.FromHours(10), TimeSpan.FromHours(14) - TimeSpan.FromTicks(1))] },
+		};
+
+		hours.GetPeriod(lastDay.AddDays(1).AddTicks(-1)).AssertEqual(first);
+		hours.GetPeriod(lastDay.AddDays(1)).AssertEqual(second);
+		hours.Periods.Remove(second);
+		hours.IsWorkingTime(lastDay.AddHours(14).AddTicks(-1), out _, out _).AssertTrue();
+		hours.IsWorkingTime(lastDay.AddHours(14), out _, out _).AssertFalse();
+		hours.GetPeriod(lastDay.AddDays(1)).AssertNull();
 	}
 
 	[TestMethod]

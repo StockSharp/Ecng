@@ -1,12 +1,14 @@
 namespace Ecng.ComponentModel;
 
+using System.Globalization;
+
 /// <summary>
 /// Extension methods for <see cref="WorkingTime"/>.
 /// </summary>
 public static class WorkingTimeExtensions
 {
 	/// <summary>
-	/// Gets the first period where <see cref="WorkingTimePeriod.Till"/> is greater than or equal to the specified date.
+	/// Gets the first period covering the specified calendar date, including its entire last day.
 	/// </summary>
 	/// <param name="workingTime">Working time settings.</param>
 	/// <param name="date">The date to check.</param>
@@ -16,6 +18,7 @@ public static class WorkingTimeExtensions
 		if (workingTime is null)
 			throw new ArgumentNullException(nameof(workingTime));
 
+		date = date.Date;
 		return workingTime.Periods.FirstOrDefault(p => p.Till >= date);
 	}
 
@@ -113,6 +116,27 @@ public static class WorkingTimeExtensions
 	private const string _dateFormat = "yyyyMMdd";
 	private const string _timeFormat = "hh\\:mm";
 
+	// Keep the existing format for whole minutes. Other endpoints need the full duration, including seconds.
+	private static string EncodeTime(TimeSpan time)
+		=> time.Days == 0 && time.Ticks % TimeSpan.TicksPerMinute == 0
+			? time.ToString(_timeFormat, CultureInfo.InvariantCulture)
+			: time.ToString("c", CultureInfo.InvariantCulture);
+
+	private static string EncodeRanges(IEnumerable<Range<TimeSpan>> ranges)
+		=> ranges.Select(r => $"{EncodeTime(r.Min)}-{EncodeTime(r.Max)}").Join("--");
+
+	private static Range<TimeSpan>[] DecodeRanges(string text)
+	{
+		static TimeSpan ParseTime(string value)
+			=> TimeSpan.ParseExact(value, [_timeFormat, "c"], CultureInfo.InvariantCulture);
+
+		return [.. text.SplitBySep("--").Select(range =>
+		{
+			var parts = range.Split('-');
+			return new Range<TimeSpan>(ParseTime(parts[0]), ParseTime(parts[1]));
+		})];
+	}
+
 	/// <summary>
 	/// Encode <see cref="WorkingTime.Periods"/> to string.
 	/// </summary>
@@ -120,9 +144,8 @@ public static class WorkingTimeExtensions
 	/// <returns>Encoded string.</returns>
 	public static string EncodeToString(this IEnumerable<WorkingTimePeriod> periods)
 	{
-		return periods
-			.Select(p => $"{p.Till:yyyyMMdd}=" + p.Times.Select(r => $"{r.Min:hh\\:mm}-{r.Max:hh\\:mm}").Join("--") + "=" + p.SpecialDays.Select(p2 => $"{p2.Key}:" + p2.Value.Select(r => $"{r.Min:hh\\:mm}-{r.Max:hh\\:mm}").Join("--")).Join("//"))
-			.JoinComma();
+		return periods.Select(p => $"{p.Till:yyyyMMdd}={EncodeRanges(p.Times)}="
+			+ p.SpecialDays.Select(day => $"{day.Key}:{EncodeRanges(day.Value)}").Join("//")).JoinComma();
 	}
 
 	/// <summary>
@@ -145,19 +168,11 @@ public static class WorkingTimeExtensions
 				periods.Add(new()
 				{
 					Till = parts[0].ToDateTime(_dateFormat).UtcKind(),
-					Times = [.. parts[1].SplitBySep("--").Select(s =>
-					{
-						var parts2 = s.Split('-');
-						return new Range<TimeSpan>(parts2[0].ToTimeSpan(_timeFormat), parts2[1].ToTimeSpan(_timeFormat));
-					})],
+					Times = [.. DecodeRanges(parts[1])],
 					SpecialDays = parts[2].SplitBySep("//").Select(s =>
 					{
 						var idx = s.IndexOf(':');
-						return new KeyValuePair<DayOfWeek, Range<TimeSpan>[]>(s.Substring(0, idx).To<DayOfWeek>(), [.. s.Substring(idx + 1).SplitBySep("--").Select(s2 =>
-						{
-							var parts3 = s2.Split('-');
-							return new Range<TimeSpan>(parts3[0].ToTimeSpan(_timeFormat), parts3[1].ToTimeSpan(_timeFormat));
-						})]);
+						return new KeyValuePair<DayOfWeek, Range<TimeSpan>[]>(s[..idx].To<DayOfWeek>(), DecodeRanges(s[(idx + 1)..]));
 					}).ToDictionary()
 				});
 			}
@@ -177,7 +192,7 @@ public static class WorkingTimeExtensions
 	/// <returns>Encoded string.</returns>
 	public static string EncodeToString(this IDictionary<DateTime, Range<TimeSpan>[]> specialDays)
 	{
-		return specialDays.Select(p => $"{p.Key:yyyyMMdd}=" + p.Value.Select(r => $"{r.Min:hh\\:mm}-{r.Max:hh\\:mm}").Join("--")).JoinComma();
+		return specialDays.Select(p => $"{p.Key:yyyyMMdd}={EncodeRanges(p.Value)}").JoinComma();
 	}
 
 	/// <summary>
@@ -197,11 +212,7 @@ public static class WorkingTimeExtensions
 			foreach (var str in input.SplitByComma())
 			{
 				var parts = str.Split('=');
-				specialDays[parts[0].ToDateTime(_dateFormat)] = [.. parts[1].SplitBySep("--").Select(s =>
-				{
-					var parts2 = s.Split('-');
-					return new Range<TimeSpan>(parts2[0].ToTimeSpan(_timeFormat), parts2[1].ToTimeSpan(_timeFormat));
-				})];
+				specialDays[parts[0].ToDateTime(_dateFormat)] = DecodeRanges(parts[1]);
 			}
 		}
 		catch (Exception ex)
