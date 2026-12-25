@@ -1579,43 +1579,38 @@ public class FileLogListenerTests : BaseTestClass
 
 	#region Thread Safety Tests
 
-	/// <summary>
-	/// Verifies that concurrent WriteMessagesAsync calls to the same listener
-	/// do not throw due to duplicate key in the internal writers dictionary.
-	/// </summary>
 	[TestMethod]
-	public async Task ConcurrentWrites_SameFile_ShouldNotThrow()
+	[DataRow(0)]
+	[DataRow(512)]
+	public async Task ConcurrentWrites_SameFile_ShouldNotThrow(int maxLength)
 	{
 		var fs = new MemoryFileSystem();
-		var root = "/logs";
-		fs.CreateDirectory(root);
-
-		var src = new DummySource("ConcSrc");
+		const string root = "/logs";
+		using var src = new DummySource("ConcSrc");
+		var time = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+		var batches = Enumerable.Range(0, 10)
+			.Select(i => Enumerable.Range(0, 8)
+				.Select(j => new LogMessage(src, time, LogLevels.Info, $"Message {i}-{j}"))
+				.ToArray())
+			.ToArray();
 
 		using (var listener = new FileLogListener(fs)
 		{
 			LogDirectory = root,
 			FileName = "concurrent",
 			SeparateByDates = SeparateByDateModes.None,
+			MaxLength = maxLength,
 		})
 		{
-			var tasks = new Task[10];
-
-			for (var i = 0; i < tasks.Length; i++)
-			{
-				var idx = i;
-				tasks[i] = Task.Run(async () =>
-				{
-					var msg = new LogMessage(src, DateTime.UtcNow, LogLevels.Info, $"Message {idx}");
-					await listener.WriteMessagesAsync([msg], CancellationToken);
-				});
-			}
-
-			await Task.WhenAll(tasks);
+			await Task.WhenAll(batches.Select(batch => listener.WriteMessagesAsync(batch, CancellationToken).AsTask()));
 		}
 
-		var content = ReadAllText(fs, Path.Combine(root, "concurrent.txt"));
-		content.IsEmpty().AssertFalse("log file should contain messages");
+		var files = fs.EnumerateFiles(root, "concurrent*.txt").ToArray();
+		AreEqual(maxLength > 0, files.Length > 1);
+		var expected = batches.SelectMany(batch => batch)
+			.Select(msg => $"2026/01/02 03:04:05.000|       |ConcSrc   |{msg.Message}")
+			.ToArray();
+		AreEquivalent(expected, files.SelectMany(file => ReadAllLines(fs, file)).ToArray());
 	}
 
 	/// <summary>

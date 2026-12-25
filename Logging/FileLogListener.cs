@@ -95,6 +95,7 @@ public class FileLogListener : LogListener
 		}
 	}
 
+	private readonly AsyncLock _writeLock = new();
 	private readonly SynchronizedPairSet<(string fileName, DateTime date), StreamWriterEx> _writers = [];
 	private int _closeWritersAfterRecovery;
 
@@ -537,10 +538,11 @@ public class FileLogListener : LogListener
 	/// <inheritdoc />
 	protected override async ValueTask OnWriteMessagesAsync(IEnumerable<LogMessage> messages, CancellationToken cancellationToken = default)
 	{
-		if (IsDisposed)
-			return;
-
 		await Task.Yield();
+
+		using var scope = await _writeLock.LockAsync(cancellationToken).ConfigureAwait(false);
+		if (IsDisposeStarted)
+			return;
 
 		if (Interlocked.CompareExchange(ref _triedHistoryPolicy, 1, 0) == 0)
 		{
