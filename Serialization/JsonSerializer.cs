@@ -334,6 +334,12 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 		}
 		else if (type.Is<IEnumerable>() && type != typeof(string))
 		{
+			if (!type.IsArray && type.GetGenericType(typeof(IDictionary<,>)) is { } dictionary)
+			{
+				var entries = (SettingsStorage[])await ReadAsync(reader, typeof(SettingsStorage[]), cancellationToken).NoWait();
+				return await SettingsStorage.ReadDictionaryAsync(type, dictionary, entries, cancellationToken).NoWait();
+			}
+
 			await reader.ReadWithCheckAsync(cancellationToken).NoWait();
 
 			if (reader.TokenType == JsonToken.EndArray || reader.TokenType == JsonToken.Null)
@@ -445,6 +451,20 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 		else if (value is SettingsStorage storage)
 		{
 			await WriteSettingsStorageAsync(storage).NoWait();
+		}
+		else if (value is IDictionary dictionary)
+		{
+			// Settings names are case-insensitive. Keep keys as values so "A" and "a" remain distinct.
+			await writer.WriteStartArrayAsync(cancellationToken).NoWait();
+
+			foreach (DictionaryEntry entry in dictionary)
+			{
+				await WriteSettingsStorageAsync(new SettingsStorage()
+					.Set(nameof(entry.Key), entry.Key)
+					.Set(nameof(entry.Value), entry.Value)).NoWait();
+			}
+
+			await writer.WriteEndArrayAsync(cancellationToken).NoWait();
 		}
 		else if (value is IEnumerable primCol && value is not string)
 		{

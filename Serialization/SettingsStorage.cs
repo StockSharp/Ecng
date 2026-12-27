@@ -160,6 +160,8 @@ public class SettingsStorage : SynchronizedDictionary<string, object>
 
 			return obj;
 		}
+		else if (value is object[] entries && !type.IsArray && type.GetGenericType(typeof(IDictionary<,>)) is { } dictionary)
+			return AsyncHelper.Run(() => ReadDictionaryAsync(type, dictionary, entries, default));
 		else if (type.IsCollection() && type.GetItemType().IsPersistable())
 		{
 			if (value is null)
@@ -259,6 +261,8 @@ public class SettingsStorage : SynchronizedDictionary<string, object>
 
 			return await LoadPersistableAsync(t, storage, cancellationToken).NoWait();
 		}
+		else if (value is object[] entries && !type.IsArray && type.GetGenericType(typeof(IDictionary<,>)) is { } dictionary)
+			return await ReadDictionaryAsync(type, dictionary, entries, cancellationToken).NoWait();
 		else if (type.IsCollection() && type.GetItemType().IsPersistable())
 		{
 			if (value is null)
@@ -282,6 +286,28 @@ public class SettingsStorage : SynchronizedDictionary<string, object>
 		}
 
 		return value.To(type);
+	}
+
+	internal static async ValueTask<IDictionary> ReadDictionaryAsync(Type type, Type dictionary, object[] entries, CancellationToken cancellationToken)
+	{
+		if (entries is null)
+			return null;
+
+		var args = dictionary.GetGenericArguments();
+		var result = (type.IsInterface ? typeof(Dictionary<,>).Make(args) : type).CreateInstance<IDictionary>();
+
+		foreach (var item in entries)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (item is not SettingsStorage entry)
+				throw new InvalidDataException("Expected a dictionary entry.");
+
+			var key = await entry.GetValueAsync(args[0], nameof(DictionaryEntry.Key), cancellationToken: cancellationToken).NoWait();
+			var value = await entry.GetValueAsync(args[1], nameof(DictionaryEntry.Value), cancellationToken: cancellationToken).NoWait();
+			result.Add(key, value);
+		}
+
+		return result;
 	}
 
 	private static async ValueTask<object> LoadPersistableAsync(Type type, SettingsStorage storage, CancellationToken cancellationToken)
