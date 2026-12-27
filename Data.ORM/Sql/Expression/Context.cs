@@ -6,10 +6,7 @@ class ContextSelectColumns : Dictionary<MemberInfo, (Query, Expression)>
 }
 
 /// <summary>
-/// One entry of the SELECT's ORDER BY list. Encodes either a plain column
-/// reference (<see cref="Alias"/> / <see cref="ColumnName"/>) or a
-/// null-coalescing pair (ISNULL/COALESCE over a primary column with a
-/// fallback column) when <see cref="FallbackColumnName"/> is non-null.
+/// One ORDER BY key: a column, a coalescing pair of columns, or a computed expression.
 /// <see cref="IsDecimal"/> makes a dialect that stores decimals as text sort them as numbers.
 /// </summary>
 internal sealed record OrderByEntry(
@@ -18,7 +15,8 @@ internal sealed record OrderByEntry(
 	bool Asc,
 	bool IsDecimal,
 	string FallbackAlias = null,
-	string FallbackColumnName = null)
+	string FallbackColumnName = null,
+	Query ComputedKey = null)
 {
 	public bool IsCoalesce => FallbackColumnName is not null;
 }
@@ -45,7 +43,6 @@ class Context
 	public readonly Dictionary<(Type AnonType, MemberInfo Member), string> AnonProjectionAliases = [];
 	public readonly Query FromPart = new();
 	public readonly List<Query> WhereParts = [];
-	public readonly Query OrderByPart = new();
 	public readonly Query GroupByPart = new();
 	public readonly List<Query> HavingParts = [];
 	public readonly Query SwitchPart = new();
@@ -485,13 +482,6 @@ class Context
 		if (Count)
 			return;
 
-		if (OrderByPart.Actions.Count > 0)
-		{
-			query.OrderBy();
-			OrderByPart.CopyTo(query);
-			query.NewLine();
-		}
-
 		if (OrderBy.Count == 0)
 		{
 			if (Skip is not null || Take is not null)
@@ -524,7 +514,9 @@ class Context
 				if (entry.IsDecimal)
 					query.OpenDecimalComparisonCast();
 
-				if (entry.IsCoalesce)
+				if (entry.ComputedKey is not null)
+					entry.ComputedKey.CopyTo(query);
+				else if (entry.IsCoalesce)
 				{
 					// ISNULL(primary, fallback) — used by `OrderBy(e => e.A ?? e.B)`.
 					// Dialect picks the function name (ISNULL on SQL Server,

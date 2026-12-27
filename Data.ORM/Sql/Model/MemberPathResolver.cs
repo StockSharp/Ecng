@@ -42,6 +42,10 @@ public static class MemberPathResolver
 	/// <see langword="null"/> if the chain shape is unsupported.
 	/// </returns>
 	public static MemberPathResolution Resolve(MemberExpression member, string rootAlias)
+		=> Resolve(member, rootAlias, null);
+
+	internal static MemberPathResolution Resolve(MemberExpression member, string rootAlias,
+		IReadOnlyDictionary<(Type AnonType, MemberInfo Member), string> projectionAliases)
 	{
 		if (member is null)
 			return null;
@@ -70,8 +74,16 @@ public static class MemberPathResolver
 		for (var i = 0; i < chain.Count - 1; i++)
 		{
 			var hop = chain[i];
-			var hopType = hop.GetMemberType();
 
+			// A join's transparent identifier names a table already in scope.
+			// Resolve the remaining navigation path from that table.
+			if (projectionAliases?.TryGetValue((hop.DeclaringType, hop), out var alias) == true)
+			{
+				currentAlias = alias;
+				continue;
+			}
+
+			var hopType = hop.GetMemberType();
 			var isLastBeforeLeaf = i == chain.Count - 2;
 			var leaf = isLastBeforeLeaf ? chain[chain.Count - 1] : null;
 

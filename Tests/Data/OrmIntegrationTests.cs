@@ -2825,6 +2825,32 @@ public class OrmIntegrationTests : BaseTestClass
 		results.Length.AssertEqual(2);
 	}
 
+	[TestMethod]
+	[DataRow(DatabaseProviderRegistry.SqlServer)]
+	[DataRow(DatabaseProviderRegistry.PostgreSql)]
+	[DataRow(DatabaseProviderRegistry.SQLite)]
+	public async Task OrderBy_ConditionalNavigation_AfterJoin_SelectsFirstByPriorityThenId(string provider)
+	{
+		SetUp(provider);
+		var cutoff = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+		var category = await InsertCategory();
+		var expired = await InsertItemCategory(await InsertItem("Expired", modifiedAt: cutoff), category);
+		var undated = await InsertItemCategory(await InsertItem("Undated"), category);
+		await InsertItemCategory(await InsertItem("Future", modifiedAt: cutoff.AddDays(1)), category);
+		await ClearCache();
+
+		var query = from link in Query<TestItemCategory>()
+					join c in Query<TestCategory>() on link.Category.Id equals c.Id
+					where c.Id == category.Id
+					orderby link.Item.ModifiedAt <= cutoff ? 1 : 0, link.Id
+					select link;
+
+		var first = await query.FirstOrDefaultAsyncEx(CancellationToken);
+		first.Id.AssertEqual(undated.Id);
+		var selected = await query.Where(link => link.Id == expired.Id).FirstOrDefaultAsyncEx(CancellationToken);
+		selected.Id.AssertEqual(expired.Id);
+	}
+
 	/// <summary>
 	/// Verifies that OrderBy with navigation property Id works end-to-end.
 	/// Tasks should be ordered by the FK column (Person Id), not the entity's own Id.

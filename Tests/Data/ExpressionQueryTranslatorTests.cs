@@ -1132,6 +1132,45 @@ public class ExpressionQueryTranslatorTests : BaseTestClass
 			$"Expected LEFT JOIN to Person table, got: {sql}");
 	}
 
+	[TestMethod]
+	public void OrderBy_ConditionalNavigation_ThenByAndTake()
+	{
+		EnsureFkEntitiesRegistered();
+		var cutoff = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+		var query = CreateQueryable<TestItemCategory>()
+			.OrderBy(link => link.Item.ModifiedAt <= cutoff ? 1 : 0)
+			.ThenBy(link => link.Id)
+			.Take(1);
+
+		foreach (var dialect in new[] { _dialect, _pgDialect, _sqliteDialect })
+		{
+			var (sql, parameters) = TranslateSql<TestItemCategory>(query, dialect);
+			var date = parameters.Single(p => Equals(p.Value.Item2, cutoff)).Key;
+			var limit = parameters.Single(p => Equals(p.Value.Item2, 1L)).Key;
+			var modified = $"{dialect.QuoteIdentifier("Item")}.{dialect.QuoteIdentifier("ModifiedAt")}";
+			var id = $"{dialect.QuoteIdentifier("e")}.{dialect.QuoteIdentifier("Id")}";
+
+			sql.ContainsIgnoreCase("left join").AssertTrue(sql);
+			sql.Split("order by ").Length.AssertEqual(2, sql);
+			sql.ReplaceLineEndings(" ").AssertContains(
+				$"order by case when ({modified} <= {dialect.ParameterPrefix}{date}) then 1 else 0 end, {id}", sql);
+			sql.AssertContains(dialect.ParameterPrefix + limit);
+		}
+	}
+
+	[TestMethod]
+	public void ThenByDescending_ConditionalBetweenColumnAndFunction_PreservesKeyOrder()
+	{
+		var query = CreateQueryable<TestItem>()
+			.OrderBy(item => item.Priority)
+			.ThenByDescending(item => item.IsActive ? 2 : 1)
+			.ThenBy(item => item.Name.ToLower())
+			.ThenByDescending(item => item.Id);
+
+		var sql = GenerateSql<TestItem>(query).ReplaceLineEndings(" ");
+		sql.AssertContains("order by [e].[Priority], case when ([e].[IsActive] = 1) then 2 else 1 end desc, Lower([e].[Name]), [e].[Id] desc", sql);
+	}
+
 	/// <summary>
 	/// OrderBy with null-coalescing operator (?? ) must emit ISNULL/COALESCE,
 	/// not throw NotSupportedException. Common shape: "newest first by last

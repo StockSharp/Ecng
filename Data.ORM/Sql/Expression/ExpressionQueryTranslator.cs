@@ -98,13 +98,11 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 
 			case nameof(Queryable.OrderBy):
 			case nameof(Queryable.ThenBy):
-				ParseOrderByExpression(m, true);
-				return Visit(m.Arguments[0]);
+				return VisitOrderByCall(m, true);
 
 			case nameof(Queryable.OrderByDescending):
 			case nameof(Queryable.ThenByDescending):
-				ParseOrderByExpression(m, false);
-				return Visit(m.Arguments[0]);
+				return VisitOrderByCall(m, false);
 
 			case nameof(QueryableExtensions.CountAsync):
 				Context.Count = true;
@@ -697,20 +695,13 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 
 	protected override Expression VisitConditional(ConditionalExpression node)
 	{
-		Curr = Context.SwitchPart;
+		// A standalone projection owns its CASE. An inline key already has a target.
+		Curr ??= Context.SwitchPart;
 
-		Curr
-			.Case()
-			.NewLine();
+		Curr.Case().NewLine().When();
+		VisitPredicate(node.Test);
 
-		// The test is a predicate (so a correlated Any() there emits a bare
-		// exists(...)); the THEN/ELSE branches are values.
 		var savedPredicate = Context.PredicatePosition;
-
-		Curr.When();
-		Context.PredicatePosition = true;
-		Visit(node.Test);
-
 		Context.PredicatePosition = false;
 
 		Curr.Then();
@@ -1893,6 +1884,15 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 	/// </summary>
 	private bool TryEmitFromResolver(MemberExpression m)
 	{
+		if (ResolveColumn(m) is not { } column)
+			return false;
+
+		Curr.Column(column.Alias, column.Name);
+		return true;
+	}
+
+	private ColumnRef ResolveColumn(MemberExpression m)
+	{
 		// Walk to the chain root: if it's a registered ParameterExpression
 		// (e.g. a JOIN's lambda parameter), the resolver must use THAT
 		// parameter's alias as the root, not blindly fall back to the main
@@ -1910,16 +1910,15 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 		if (rootAlias.IsEmpty())
 			rootAlias = Context.TableAlias.IsEmpty() ? Extensions.DefaultAlias : Context.TableAlias;
 
-		var res = MemberPathResolver.Resolve(m, rootAlias);
+		var res = MemberPathResolver.Resolve(m, rootAlias, Context.AnonProjectionAliases);
 
 		if (res is null)
-			return false;
+			return null;
 
 		foreach (var jp in res.RequiredJoins)
 			RegisterJoinPlan(jp);
 
-		Curr.Column(res.Column.Alias, res.Column.Name);
-		return true;
+		return res.Column;
 	}
 
 	/// <summary>
@@ -1949,69 +1948,36 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 		Context.JoinParts.Add((jp.Alias, joinPart));
 	}
 
-	private void ParseOrderByExpression(MethodCallExpression expression, bool asc)
+	private Expression VisitOrderByCall(MethodCallExpression expression, bool asc)
 	{
-		var curr = Curr;
+		// Bind JOIN aliases first and append keys in LINQ order, including computed keys.
+		var source = Visit(expression.Arguments[0]);
+		var lambda = expression.Arguments[1].GetOperand();
+		var rootAlias = Context.TableAlias.IsEmpty() ? Extensions.DefaultAlias : Context.TableAlias;
+		RegisterLambdaParameters(lambda, rootAlias);
 
-		Curr = Context.OrderByPart;
-
-		try
+		var body = UnwrapConvert(lambda.Body);
+		OrderByEntry entry;
+		if (body is BinaryExpression { NodeType: ExpressionType.Coalesce } coalesce)
 		{
-			var lambdaExpression = expression.Arguments[1].GetOperand();
-
-			RegisterLambdaParameters(lambdaExpression, Context.TableAlias.IsEmpty() ? Extensions.DefaultAlias : Context.TableAlias);
-
-			var lambdaBody = lambdaExpression.Body;
-
-			// Expression<Func<T, object>> over a value-type member emits Convert(member, object).
-			if (lambdaBody is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conv)
-				lambdaBody = conv.Operand;
-
-			var rootAlias = Context.TableAlias.IsEmpty() ? Extensions.DefaultAlias : Context.TableAlias;
-
-			if (lambdaBody is MemberExpression body)
+			var primary = ResolveOrderByColumn(UnwrapConvert(coalesce.Left), asc);
+			var fallback = ResolveOrderByColumn(UnwrapConvert(coalesce.Right), asc);
+			entry = primary with
 			{
-				Context.OrderBy.Insert(0, ResolveOrderByColumn(body, rootAlias, asc));
-			}
-			else if (lambdaBody is BinaryExpression { NodeType: ExpressionType.Coalesce } coalesce)
-			{
-				// `OrderBy(e => e.A ?? e.B)` — primary column with a fallback.
-				// Compiler may wrap either arm in Convert when widening a non-
-				// nullable side to the result type; strip it before resolving.
-				var primary = ResolveOrderByColumn(UnwrapConvert(coalesce.Left), rootAlias, asc);
-				var fallback = ResolveOrderByColumn(UnwrapConvert(coalesce.Right), rootAlias, asc);
-
-				Context.OrderBy.Insert(0, primary with
-				{
-					FallbackAlias = fallback.Alias,
-					FallbackColumnName = fallback.ColumnName,
-				});
-			}
-			else if (lambdaBody is MethodCallExpression call)
-			{
-				if (!call.Method.TryGetVisitor(out var visitor))
-					throw new NotSupportedException();
-
-				var isDecimal = call.Type.IsDecimal();
-
-				if (isDecimal)
-					Curr.OpenDecimalComparisonCast();
-
-				visitor.Visit(this, call);
-
-				if (isDecimal)
-					Curr.CloseDecimalComparisonCast();
-
-				if (!asc)
-					Curr.Desc();
-			}
-			else
-				throw new NotSupportedException();
+				FallbackAlias = fallback.Alias,
+				FallbackColumnName = fallback.ColumnName,
+			};
 		}
-		finally
+		else if (body is ConditionalExpression or MethodCallExpression)
 		{
-			Curr = curr;
+			var key = Capture(() => Visit(body));
+			entry = new(null, null, asc, body.Type.IsDecimal(), ComputedKey: key);
 		}
+		else
+			entry = ResolveOrderByColumn(body, asc);
+
+		Context.OrderBy.Add(entry);
+		return source;
 	}
 
 	/// <summary>
@@ -2021,17 +1987,12 @@ class ExpressionQueryTranslator(Schema meta) : ExpressionVisitor
 	/// can be classified, otherwise falls back to an unqualified bare column
 	/// name (the legacy behaviour for projection / grouping outputs).
 	/// </summary>
-	private OrderByEntry ResolveOrderByColumn(Expression body, string rootAlias, bool asc)
+	private OrderByEntry ResolveOrderByColumn(Expression body, bool asc)
 	{
 		if (body is MemberExpression me)
 		{
-			if (MemberPathResolver.Resolve(me, rootAlias) is { } res)
-			{
-				foreach (var jp in res.RequiredJoins)
-					RegisterJoinPlan(jp);
-
-				return new(res.Column.Alias, res.Column.Name, asc, me.Type.IsDecimal());
-			}
+			if (ResolveColumn(me) is { } column)
+				return new(column.Alias, column.Name, asc, me.Type.IsDecimal());
 
 			return new(null, me.Member.Name, asc, me.Type.IsDecimal());
 		}
