@@ -280,14 +280,7 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 				if (storage is null)
 					return null;
 
-				var per = type.CreateInstance();
-
-				if (per is IAsyncPersistable asyncPer)
-					await asyncPer.LoadAsync(storage, cancellationToken).NoWait();
-				else
-					SyncPersistableCompat.TryLoadSync(per, storage);
-
-				return per;
+				return await storage.LoadPersistableAsync(type, cancellationToken).NoWait();
 			}
 			else
 			{
@@ -298,14 +291,8 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 
 				reader.CheckExpectedToken(JsonToken.StartObject);
 
-				var per = type.CreateInstance();
-
 				var storage = new SettingsStorage(reader, GetValueFromReaderAsync, cancellationToken);
-
-				if (per is IAsyncPersistable asyncPer)
-					await asyncPer.LoadAsync(storage, cancellationToken).NoWait();
-				else
-					SyncPersistableCompat.TryLoadSync(per, storage);
+				var per = await storage.LoadPersistableAsync(type, cancellationToken).NoWait();
 
 				await TryClearDeepLevel(reader, storage, cancellationToken).NoWait();
 

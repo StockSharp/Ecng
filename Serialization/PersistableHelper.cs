@@ -68,16 +68,11 @@ public static class PersistableHelper
 			.Set(_typeKey, persistable.GetType().GetTypeAsString(isAssemblyQualifiedName))
 			.Set(_settingsKey, settings);
 
-	private static T CreateFromEntire<T>(SettingsStorage storage, Func<Type, T> create, out SettingsStorage settings)
+	internal static async ValueTask<object> LoadPersistableAsync(this SettingsStorage storage, Type type, CancellationToken cancellationToken)
 	{
-		if (storage is null)
-			throw new ArgumentNullException(nameof(storage));
-
-		if (create is null)
-			throw new ArgumentNullException(nameof(create));
-
-		settings = storage.GetValue<SettingsStorage>(_settingsKey);
-		return create(storage.GetValue<Type>(_typeKey));
+		var instance = type.CreateInstance();
+		await LoadAnyAsync(instance, storage, cancellationToken).NoWait();
+		return instance;
 	}
 
 	private static async ValueTask LoadAnyAsync(object persistable, SettingsStorage storage, CancellationToken cancellationToken)
@@ -152,7 +147,12 @@ public static class PersistableHelper
 	/// <returns>The created and initialized object.</returns>
 	public static async ValueTask<T> LoadEntireAsync<T>(this SettingsStorage storage, Func<Type, T> create, CancellationToken cancellationToken)
 	{
-		var instance = CreateFromEntire(storage, create, out var settings);
+		ArgumentNullException.ThrowIfNull(storage);
+		ArgumentNullException.ThrowIfNull(create);
+
+		var type = await storage.GetValueAsync<Type>(_typeKey, cancellationToken: cancellationToken).NoWait();
+		var settings = await storage.GetValueAsync<SettingsStorage>(_settingsKey, cancellationToken: cancellationToken).NoWait();
+		var instance = create(type);
 		await LoadAnyAsync(instance, settings, cancellationToken).NoWait();
 		return instance;
 	}
@@ -862,7 +862,8 @@ public static class PersistableHelper
 		if (settings is null)
 			throw new ArgumentNullException(nameof(settings));
 
-		await persistable.LoadAsync(settings.GetValue<SettingsStorage>(name), cancellationToken).NoWait();
+		var nested = await settings.GetValueAsync<SettingsStorage>(name, cancellationToken: cancellationToken).NoWait();
+		await persistable.LoadAsync(nested, cancellationToken).NoWait();
 	}
 
 	/// <summary>
@@ -873,12 +874,13 @@ public static class PersistableHelper
 	/// <param name="name">The name of the value within the storage.</param>
 	/// <param name="cancellationToken">A token for cancellation.</param>
 	/// <returns><c>true</c> if the state was loaded; otherwise, <c>false</c>.</returns>
-	public static ValueTask<bool> LoadIfNotNullAsync(this IAsyncPersistable persistable, SettingsStorage settings, string name, CancellationToken cancellationToken)
+	public static async ValueTask<bool> LoadIfNotNullAsync(this IAsyncPersistable persistable, SettingsStorage settings, string name, CancellationToken cancellationToken)
 	{
 		if (settings is null)
 			throw new ArgumentNullException(nameof(settings));
 
-		return persistable.LoadIfNotNullAsync(settings.GetValue<SettingsStorage>(name), cancellationToken);
+		var nested = await settings.GetValueAsync<SettingsStorage>(name, cancellationToken: cancellationToken).NoWait();
+		return await persistable.LoadIfNotNullAsync(nested, cancellationToken).NoWait();
 	}
 
 	/// <summary>
@@ -957,23 +959,17 @@ public static class PersistableHelper
 		if (storage is null)
 			throw new ArgumentNullException(nameof(storage));
 
-		var valueType = storage.GetValue<Type>(_typeKey);
+		var valueType = await storage.GetValueAsync<Type>(_typeKey, cancellationToken: cancellationToken).NoWait();
 
-		if (valueType.Is<IAsyncPersistable>())
+		if (valueType.IsPersistable())
 		{
-			var value = valueType.CreateInstance<IAsyncPersistable>();
-			await value.LoadAsync(storage.GetValue<SettingsStorage>(_valueKey), cancellationToken).NoWait();
-			return value;
-		}
-		else if (valueType.IsSyncPersistable())
-		{
-			var value = valueType.CreateInstance();
-			SyncPersistableCompat.TryLoadSync(value, storage.GetValue<SettingsStorage>(_valueKey));
-			return value;
+			var nested = await storage.GetValueAsync<SettingsStorage>(_valueKey, cancellationToken: cancellationToken).NoWait();
+			return await nested.LoadPersistableAsync(valueType, cancellationToken).NoWait();
 		}
 		else
 		{
-			var value = storage.GetValue<string>(_valueKey).To(valueType);
+			var text = await storage.GetValueAsync<string>(_valueKey, cancellationToken: cancellationToken).NoWait();
+			var value = text.To(valueType);
 
 			if (value is DateTime dt)
 			{
