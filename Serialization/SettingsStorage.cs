@@ -142,61 +142,76 @@ public class SettingsStorage : SynchronizedDictionary<string, object>
 		if (!TryGetValue(name, out var value))
 			return defaultValue;
 
+		return await ConvertValueAsync(type, value, cancellationToken).NoWait();
+	}
+
+	internal static async ValueTask<object> ConvertValueAsync(Type type, object value, CancellationToken cancellationToken)
+	{
+		if (type.IsInstanceOfType(value))
+			return value;
+
 		if (value is SettingsStorage storage)
 		{
-			if (typeof(SettingsStorage).Is(type))
-				return storage;
+			var target = type.GetUnderlyingType() ?? type;
 
-			var t = type.GetUnderlyingType() ?? type;
-
-			return await storage.LoadPersistableAsync(t, cancellationToken).NoWait();
-		}
-		else if (value is object[] entries && !type.IsArray && type.GetGenericType(typeof(IDictionary<,>)) is { } dictionary)
-			return await ReadDictionaryAsync(type, dictionary, entries, cancellationToken).NoWait();
-		else if (type.IsCollection() && type.GetItemType().IsPersistable())
-		{
-			if (value is null)
-				return default;
-
-			var elemType = type.GetItemType();
-			var items = ((IEnumerable)value).Cast<SettingsStorage>().ToArray();
-			var typedArr = elemType.CreateArray(items.Length);
-
-			for (var i = 0; i < items.Length; i++)
+			if (target.TryGetAdapterType(out var adapterType))
 			{
-				if (items[i] is not null)
-					typedArr.SetValue(await items[i].LoadPersistableAsync(elemType, cancellationToken).NoWait(), i);
+				var adapter = (IPersistableAdapter)await storage.LoadPersistableAsync(adapterType, cancellationToken).NoWait();
+				return adapter.UnderlyingValue;
 			}
 
-			return typedArr.To(type);
+			return await storage.LoadPersistableAsync(target, cancellationToken).NoWait();
 		}
-		else if (type == typeof(SecureString) && value is string str)
+
+		if (value is IEnumerable items && value is not string && type != typeof(string) && type.IsCollection())
 		{
-			value = SecureStringHelper.Decrypt(str.Base64());
+			if (JsonDictionary.Get(type) is { } dictionary)
+				return await dictionary.ReadAsync(type, items, cancellationToken).NoWait();
+
+			var element = type.GetItemType();
+			var result = typeof(List<>).Make(element).CreateInstance<IList>();
+
+			foreach (var item in items)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				result.Add(await ConvertValueAsync(element, item, cancellationToken).NoWait());
+			}
+
+			return ToCollection(type, element, result);
 		}
+
+		if (type == typeof(SecureString) && value is string str)
+			return SecureStringHelper.Decrypt(str.Base64());
 
 		return value.To(type);
 	}
 
-	internal static async ValueTask<IDictionary> ReadDictionaryAsync(Type type, Type dictionary, object[] entries, CancellationToken cancellationToken)
+	internal static object ToCollection(Type type, Type element, IList items)
 	{
-		if (entries is null)
-			return null;
+		if (type.IsInstanceOfType(items))
+			return items;
 
-		var args = dictionary.GetGenericArguments();
-		var result = (type.IsInterface ? typeof(Dictionary<,>).Make(args) : type).CreateInstance<IDictionary>();
-
-		foreach (var item in entries)
+		if (type.IsArray)
 		{
-			cancellationToken.ThrowIfCancellationRequested();
-			if (item is not SettingsStorage entry)
-				throw new InvalidDataException("Expected a dictionary entry.");
-
-			var key = await entry.GetValueAsync(args[0], nameof(DictionaryEntry.Key), cancellationToken: cancellationToken).NoWait();
-			var value = await entry.GetValueAsync(args[1], nameof(DictionaryEntry.Value), cancellationToken: cancellationToken).NoWait();
-			result.Add(key, value);
+			var array = element.CreateArray(items.Count);
+			items.CopyTo(array, 0);
+			return array;
 		}
 
-		return result;
+		if (type.IsGenericType)
+		{
+			var definition = type.GetGenericTypeDefinition();
+
+			if (definition == typeof(ISet<>) || definition == typeof(IReadOnlySet<>))
+				type = typeof(HashSet<>).Make(element);
+			else if (definition == typeof(Stack<>))
+			{
+				// Stacks enumerate top first, but the constructor pushes in input order.
+				for (var i = 0; i < items.Count / 2; i++)
+					(items[i], items[^(i + 1)]) = (items[^(i + 1)], items[i]);
+			}
+		}
+
+		return type.CreateInstance(items);
 	}
 }

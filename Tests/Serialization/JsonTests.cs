@@ -1230,6 +1230,10 @@ public class JsonTests : BaseTestClass
 		try
 		{
 			var curr = 10m.ToCurrency(CurrencyTypes.USD);
+			var serializer = new JsonSerializer<Dictionary<int, Currency>>();
+			var bytes = await serializer.SerializeAsync(new Dictionary<int, Currency> { [1] = curr }, CancellationToken);
+			var copy = await serializer.DeserializeAsync(bytes, CancellationToken);
+			AreEqual(curr, copy[1]);
 
 			await Do(curr);
 			await Do<Currency>(null);

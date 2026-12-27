@@ -321,10 +321,10 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 		}
 		else if (type.Is<IEnumerable>() && type != typeof(string))
 		{
-			if (!type.IsArray && type.GetGenericType(typeof(IDictionary<,>)) is { } dictionary)
+			if (JsonDictionary.Get(type) is { } dictionary)
 			{
 				var entries = (SettingsStorage[])await ReadAsync(reader, typeof(SettingsStorage[]), cancellationToken).NoWait();
-				return await SettingsStorage.ReadDictionaryAsync(type, dictionary, entries, cancellationToken).NoWait();
+				return await dictionary.ReadAsync(type, entries, cancellationToken).NoWait();
 			}
 
 			await reader.ReadWithCheckAsync(cancellationToken).NoWait();
@@ -350,18 +350,7 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 
 			reader.CheckExpectedToken(JsonToken.EndArray);
 
-			if (!type.IsArray)
-				return col;
-
-			var arr = Array.CreateInstance(itemType, col.Count);
-			var idx = 0;
-
-			foreach (var item in col)
-			{
-				arr.SetValue(item, idx++);
-			}
-
-			return arr;
+			return SettingsStorage.ToCollection(type, itemType, col);
 		}
 		else
 		{
@@ -408,6 +397,15 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 
 	private async ValueTask WriteAsync(JsonWriter writer, object value, CancellationToken cancellationToken)
 	{
+		async ValueTask WritePropertyAsync(string name, object item)
+		{
+			if (item is null && NullValueHandling == NullValueHandling.Ignore)
+				return;
+
+			await writer.WritePropertyNameAsync(name, cancellationToken).NoWait();
+			await WriteAsync(writer, item, cancellationToken).NoWait();
+		}
+
 		async Task WriteSettingsStorageAsync(SettingsStorage storage)
 		{
 			await writer.WriteStartObjectAsync(cancellationToken).NoWait();
@@ -416,13 +414,7 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 			// is not held under the lock, so iterating it live across the awaits below would throw
 			// if another thread mutated the same storage mid-serialization.
 			foreach (var pair in storage.SyncGet(d => d.ToArray()))
-			{
-				if (pair.Value is null && NullValueHandling == NullValueHandling.Ignore)
-					continue;
-
-				await writer.WritePropertyNameAsync(pair.Key, cancellationToken).NoWait();
-				await WriteAsync(writer, pair.Value, cancellationToken).NoWait();
-			}
+				await WritePropertyAsync(pair.Key, pair.Value).NoWait();
 
 			await writer.WriteEndObjectAsync(cancellationToken).NoWait();
 		}
@@ -439,16 +431,17 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 		{
 			await WriteSettingsStorageAsync(storage).NoWait();
 		}
-		else if (value is IDictionary dictionary)
+		else if (value is IEnumerable && value is not string && JsonDictionary.Get(value.GetType()) is { } dictionary)
 		{
 			// Settings names are case-insensitive. Keep keys as values so "A" and "a" remain distinct.
 			await writer.WriteStartArrayAsync(cancellationToken).NoWait();
 
-			foreach (DictionaryEntry entry in dictionary)
+			foreach (var entry in dictionary.Entries(value))
 			{
-				await WriteSettingsStorageAsync(new SettingsStorage()
-					.Set(nameof(entry.Key), entry.Key)
-					.Set(nameof(entry.Value), entry.Value)).NoWait();
+				await writer.WriteStartObjectAsync(cancellationToken).NoWait();
+				await WritePropertyAsync(nameof(entry.Key), entry.Key).NoWait();
+				await WritePropertyAsync(nameof(entry.Value), entry.Value).NoWait();
+				await writer.WriteEndObjectAsync(cancellationToken).NoWait();
 			}
 
 			await writer.WriteEndArrayAsync(cancellationToken).NoWait();
@@ -469,8 +462,8 @@ public class JsonSerializer<T> : Serializer<T>, IJsonSerializer
 		}
 		else
 		{
-			if (value is TimeZoneInfo tz)
-				value = tz.To<string>();
+			if (value is TimeZoneInfo or DateOnly or TimeOnly)
+				value = value.To<string>();
 			else if (value is Color color)
 				value = FormatColor(color);
 			else if (value is Enum && EnumAsString)
